@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class CCD_Restricciones : MonoBehaviour
@@ -10,8 +8,8 @@ public class CCD_Restricciones : MonoBehaviour
     public Transform endEffector;
 
     private int index = 2;
-    private Vector3[] Joints = new Vector3[3];
-    private Vector3[] Links = new Vector3[3];
+    private MyVector3[] Joints = new MyVector3[3];
+    private MyVector3[] Links = new MyVector3[3];
 
     public Transform target;
 
@@ -21,38 +19,39 @@ public class CCD_Restricciones : MonoBehaviour
     private float distance;
 
     private float angleRotation;
-    private Vector3 axisRotation;
-    Vector3[] referenceVectors = new Vector3[2];
+    private MyVector3 axisRotation;
+    MyVector3[] referenceVectors = new MyVector3[2];
 
     private int bounceVariable;
     private int newIndex;
 
 
+    // Limites en GRADOS (mas comodo en el Inspector). Se pasan a radianes al usarlos.
     public float[] maxTwist = { 10.0f, 10.0f, 10.0f };
     public float[] maxSwing = { 30.0f, 30.0f, 30.0f };
 
-    private Vector3[] restLinks;
-    private Quaternion[] linkRotations;
+    private MyVector3[] restLinks;
+    private MyQuaternion[] linkRotations;
 
     // Start is called before the first frame update
     void Start()
     {
-        Joints[0] = Joint0.position;
-        Joints[1] = Joint1.position;
-        Joints[2] = Joint2.position;
+        Joints[0] = Joint0.Pos();
+        Joints[1] = Joint1.Pos();
+        Joints[2] = Joint2.Pos();
 
         getLinks();
 
-        restLinks = (Vector3[])Links.Clone();
+        restLinks = (MyVector3[])Links.Clone();
 
-        linkRotations = new Quaternion[3];
+        linkRotations = new MyQuaternion[3];
 
         for (int i = 0; i < 3; i++)
         {
-            linkRotations[i] = Quaternion.identity;
+            linkRotations[i] = MyQuaternion.IdentityQuaternion();
         }
 
-        distance = Vector3.Magnitude(Links[2]);
+        distance = MyVector3.Magnitude(Links[2]);
 
         bounceVariable = 0;
         newIndex = index - bounceVariable;
@@ -67,17 +66,18 @@ public class CCD_Restricciones : MonoBehaviour
         for (int i = newIndex; i <= index; i++)
         {
 
-            distance = Vector3.Magnitude(endEffector.position - target.position);
+            distance = MyVector3.Magnitude(endEffector.Pos() - target.Pos());
 
             if (countIterations < maxIterations && distance > tolerance)
             {
 
-                Vector3 currentJoint = Joints[i];
+                MyVector3 currentJoint = Joints[i];
                 getVectors(currentJoint);
                 angleRotation = getAngleRotation(referenceVectors);
                 axisRotation = getAxisRotation(referenceVectors);
                 
-                Quaternion rotation = Quaternion.AngleAxis(angleRotation * 180 / Mathf.PI, axisRotation);
+                // Radianes directamente
+                MyQuaternion rotation = MyQuaternion.AngleAxis(angleRotation, axisRotation);
 
                 rotation = applyConstraints(i, rotation);
                 UpdatePosition(i, rotation);
@@ -101,32 +101,32 @@ public class CCD_Restricciones : MonoBehaviour
             Links[i] = Joints[i+1] - Joints[i];
         
         }
-        Links[index] = endEffector.position - Joints[index];
+        Links[index] = endEffector.Pos() - Joints[index];
     }
 
-    void  getVectors(Vector3 joint) {
+    void  getVectors(MyVector3 joint) {
 
-        referenceVectors[0] = Vector3.Normalize(endEffector.position - joint);
-        referenceVectors[1] = Vector3.Normalize(target.position - joint);
+        referenceVectors[0] = MyVector3.Normalize(endEffector.Pos() - joint);
+        referenceVectors[1] = MyVector3.Normalize(target.Pos() - joint);
     
     }
 
-    float getAngleRotation(Vector3[] vectors) {
+    float getAngleRotation(MyVector3[] vectors) {
 
         float angle;
-        angle = Mathf.Acos(Mathf.Clamp(Vector3.Dot(vectors[0], vectors[1]), -1.0f, 1.0f));
+        angle = MyMath.Acos(MyMath.Clamp(MyVector3.Dot(vectors[0], vectors[1]), -1.0f, 1.0f));
         return angle;
     }
 
-    Vector3 getAxisRotation(Vector3[] vectors)
+    MyVector3 getAxisRotation(MyVector3[] vectors)
     {
-        Vector3 axis = Vector3.Cross(vectors[0], vectors[1]);
+        MyVector3 axis = MyVector3.Cross(vectors[0], vectors[1]);
         axis.Normalize();
         return axis;
     }
 
 
-    void UpdatePosition(int JointIndex, Quaternion q) {
+    void UpdatePosition(int JointIndex, MyQuaternion q) {
 
         if (JointIndex < 2) {
 
@@ -137,11 +137,11 @@ public class CCD_Restricciones : MonoBehaviour
         
         }
 
-        endEffector.position= Joints[index] + q * Links[index];
+        endEffector.SetPos(Joints[index] + q * Links[index]);
 
-        Joint0.position = Joints[0];
-        Joint1.position = Joints[1];
-        Joint2.position = Joints[2];
+        Joint0.SetPos(Joints[0]);
+        Joint1.SetPos(Joints[1]);
+        Joint2.SetPos(Joints[2]);
 
         
 
@@ -150,48 +150,52 @@ public class CCD_Restricciones : MonoBehaviour
     }
 
 
-    Quaternion applyConstraints(int jointIndex, Quaternion q) { 
+    MyQuaternion applyConstraints(int jointIndex, MyQuaternion q) { 
     
     
-        Quaternion parent = Quaternion.identity;
+        MyQuaternion parent = MyQuaternion.IdentityQuaternion();
 
         if (jointIndex > 0) { parent = linkRotations[jointIndex - 1]; }
 
-        Quaternion local = Quaternion.Inverse(parent)* q * linkRotations[jointIndex];
+        MyQuaternion local = MyQuaternion.Inverse(parent) * q * linkRotations[jointIndex];
 
-        Vector3 twistAxis = Vector3.Normalize(restLinks[jointIndex]);
+        MyVector3 twistAxis = MyVector3.Normalize(restLinks[jointIndex]);
 
-        Quaternion qTwist = getTwist(local, twistAxis);
-        Quaternion qSwing = Quaternion.Inverse(qTwist) * local;
+        MyQuaternion qTwist = getTwist(local, twistAxis);
+        MyQuaternion qSwing = MyQuaternion.Inverse(qTwist) * local;
 
-        qTwist = clampRotation(qTwist, maxTwist[jointIndex]);
-        qSwing = clampRotation(qSwing, maxSwing[jointIndex]);
+        qTwist = clampRotation(qTwist, maxTwist[jointIndex] * MyMath.Deg2Rad);
+        qSwing = clampRotation(qSwing, maxSwing[jointIndex] * MyMath.Deg2Rad);
 
         local = qTwist * qSwing;
 
-        return Quaternion.Normalize(parent * local * Quaternion.Inverse(linkRotations[jointIndex]));
+        return MyQuaternion.NormalizeSafe(parent * local * MyQuaternion.Inverse(linkRotations[jointIndex]));
 
        
     }
 
-    Quaternion getTwist(Quaternion q, Vector3 twistAxis) { 
+    // Descomposicion swing-twist: la parte "twist" es la proyeccion de la parte
+    // vectorial del quaternion sobre el eje del link.
+    MyQuaternion getTwist(MyQuaternion q, MyVector3 twistAxis) { 
     
-        Vector3 v = new Vector3(q.x, q.y, q.z);
-        Vector3 p = Vector3.Project(v, twistAxis);
-        Quaternion twist = new Quaternion(p.x, p.y, p.z, q.w);
-        return Quaternion.Normalize(twist);
+        MyVector3 v = new MyVector3(q.x, q.y, q.z);
+        MyVector3 p = MyVector3.Project(v, twistAxis);
+        // OJO: nuestro constructor es (w, x, y, z)
+        MyQuaternion twist = new MyQuaternion(q.w, p.x, p.y, p.z);
+        return MyQuaternion.NormalizeSafe(twist);
     
     }
 
 
-    Quaternion clampRotation(Quaternion q, float maxAngle) {
+    // maxAngle en RADIANES
+    MyQuaternion clampRotation(MyQuaternion q, float maxAngle) {
 
-        float angle = Quaternion.Angle(Quaternion.identity, q);
+        float angle = MyQuaternion.Angle(MyQuaternion.IdentityQuaternion(), q);
 
         if (angle > maxAngle)
         {
 
-            q = Quaternion.Slerp(Quaternion.identity, q, maxAngle / angle);
+            q = Interpolation.SLERP(MyQuaternion.IdentityQuaternion(), q, maxAngle / angle, true);
         }
 
         return q;

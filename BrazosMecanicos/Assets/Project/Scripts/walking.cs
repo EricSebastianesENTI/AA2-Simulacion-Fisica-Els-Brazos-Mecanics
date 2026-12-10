@@ -14,7 +14,7 @@ public class walking : MonoBehaviour
     public float kneeAmplitude;
     public float ankleAmplitude;
 
-    private Vector3 rotationAxis = new Vector3(0.0f, 0.0f, 1.0f);
+    private MyVector3 rotationAxis = new MyVector3(0.0f, 0.0f, 1.0f);
 
 
     private float previousHip = 0.0f;
@@ -36,13 +36,17 @@ public class walking : MonoBehaviour
     void Update()
     {
         float phase = time * walkSpeed;
-        float hipRotation = (float)Mathf.Sin(phase) * hipAmplitude;
-        float kneeRotation = (float)Mathf.Sin(-(phase + Mathf.PI / 4)) * kneeAmplitude;
-        float ankleRotation = (float)Mathf.Sin(-(phase + Mathf.PI / 2)) * ankleAmplitude;
+        float hipRotation = MyMath.Sin(phase) * hipAmplitude;
+        float kneeRotation = MyMath.Sin(-(phase + MyMath.PI / 4)) * kneeAmplitude;
+        float ankleRotation = MyMath.Sin(-(phase + MyMath.PI / 2)) * ankleAmplitude;
 
-        FK.ApplyFK(leg, rotationAxis, hipRotation - previousHip, 0);
-        FK.ApplyFK(leg, rotationAxis, kneeRotation - previousKnee, 1);
-        FK.ApplyFK(leg, rotationAxis, ankleRotation - previousAnkle, 2);
+        List<MyVector3> positions = UnityBridge.GetPositions(leg);
+
+        FK.ApplyFK(positions, rotationAxis, hipRotation - previousHip, 0);
+        FK.ApplyFK(positions, rotationAxis, kneeRotation - previousKnee, 1);
+        FK.ApplyFK(positions, rotationAxis, ankleRotation - previousAnkle, 2);
+
+        UnityBridge.SetPositions(leg, positions);
 
 
         previousHip = hipRotation;

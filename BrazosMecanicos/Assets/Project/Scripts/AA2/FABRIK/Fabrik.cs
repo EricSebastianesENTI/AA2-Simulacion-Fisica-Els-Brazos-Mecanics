@@ -1,7 +1,5 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting.FullSerializer;
 using UnityEngine;
 
 public class Fabrik : MonoBehaviour
@@ -12,11 +10,11 @@ public class Fabrik : MonoBehaviour
     
     public Transform target1;
     public Transform target2;
-    public Vector3 sbtarget;
+    public MyVector3 sbtarget;
 
-    private Vector3[] Links1;
-    private Vector3[] Links2;
-    private Vector3[] LinksSB;
+    private MyVector3[] Links1;
+    private MyVector3[] Links2;
+    private MyVector3[] LinksSB;
 
     public float tolerance = 1.0f;
     public int maxIterations = 100000;
@@ -26,7 +24,7 @@ public class Fabrik : MonoBehaviour
     public float distance2;
 
     private float lambda;
-    private Vector3 initialPosition;// posición inicial de la base
+    private MyVector3 initialPosition;// posiciÃ³n inicial de la base
 
     
 
@@ -39,10 +37,10 @@ public class Fabrik : MonoBehaviour
         Links2 = getLinks(Joints2);
         LinksSB = getLinks(JointsSB);
 
-        initialPosition = JointsSB[0].position;
+        initialPosition = JointsSB[0].Pos();
 
-       distance1 = Vector3.Distance(Joints1.LastOrDefault().position, target1.position);
-       distance2 = Vector3.Distance(Joints2.LastOrDefault().position, target2.position); 
+       distance1 = MyVector3.Distance(Joints1.LastOrDefault().Pos(), target1.Pos());
+       distance2 = MyVector3.Distance(Joints2.LastOrDefault().Pos(), target2.Pos()); 
     }
 
     // Update is called once per frame
@@ -58,64 +56,68 @@ public class Fabrik : MonoBehaviour
         UpdateDistance();
     }
 
-    Vector3[] getLinks(List<Transform> Joints) { 
+    MyVector3[] getLinks(List<Transform> Joints) { 
         
         int numberOfJoints = Joints.Count;
-        Vector3[] Links = new Vector3[numberOfJoints-1];
+        MyVector3[] Links = new MyVector3[numberOfJoints-1];
         for (int i = 0; i < numberOfJoints - 1; i++)
         {
-            Links[i] = Joints[i + 1].position - Joints[i].position;
+            Links[i] = Joints[i + 1].Pos() - Joints[i].Pos();
         }
 
         return Links;
     }
 
-    void Forward(List<Transform> Joints, Vector3 target, Vector3[] Links) {
+    void Forward(List<Transform> Joints, MyVector3 target, MyVector3[] Links) {
 
         int numberOfJoints = Joints.Count;
-        Joints[numberOfJoints - 1].position = target;
+        Joints[numberOfJoints - 1].SetPos(target);
 
         for(int i = numberOfJoints-2; i >=0; i--) {
 
-            float linkSize = Vector3.Magnitude(Links[i]);
-            float denominator =            
-                Vector3.Distance(Joints[i].position, Joints[i + 1].position);
+            MyVector3 current = Joints[i].Pos();
+            MyVector3 next = Joints[i + 1].Pos();
+
+            float linkSize = MyVector3.Magnitude(Links[i]);
+            float denominator = MyVector3.Distance(current, next);
             
             lambda = linkSize / denominator;
 
-            Joints[i].position
-                = lambda * Joints[i].position + (1 - lambda) * Joints[i + 1].position;      
+            Joints[i].SetPos(lambda * current + (1 - lambda) * next);      
         }
         
     }
 
-    void Backward(List<Transform> Joints, Vector3[] Links, Vector3 rootPosition)
+    void Backward(List<Transform> Joints, MyVector3[] Links, MyVector3 rootPosition)
     {
 
         int numberOfJoints = Joints.Count;
-        Joints[0].position = rootPosition;
+        Joints[0].SetPos(rootPosition);
 
         for(int i = 1; i < numberOfJoints; i++)
         {
-            float linkSize = Vector3.Magnitude(Links[i-1]);
-            float denominator = Vector3.Distance(Joints[i - 1].position, Joints[i].position);
+            MyVector3 previous = Joints[i - 1].Pos();
+            MyVector3 current = Joints[i].Pos();
+
+            float linkSize = MyVector3.Magnitude(Links[i-1]);
+            float denominator = MyVector3.Distance(previous, current);
             lambda = linkSize / denominator;
-            Joints[i].position = lambda * Joints[i].position + (1 - lambda) * Joints[i - 1].position;
+            Joints[i].SetPos(lambda * current + (1 - lambda) * previous);
         }
     }
 
     void centroidSubBasePosition() {
 
-        Vector3 subbase1 = Joints1[0].position;
-        Vector3 subbase2 = Joints2[0].position;
+        MyVector3 subbase1 = Joints1[0].Pos();
+        MyVector3 subbase2 = Joints2[0].Pos();
 
         sbtarget = subbase1 + (subbase2 - subbase1) / 2;        
     }
 
     void firstStage() {
 
-        Forward(Joints1, target1.position, Links1);
-        Forward(Joints2, target2.position, Links2);
+        Forward(Joints1, target1.Pos(), Links1);
+        Forward(Joints2, target2.Pos(), Links2);
         centroidSubBasePosition();
         Forward(JointsSB, sbtarget, LinksSB);
     
@@ -124,14 +126,14 @@ public class Fabrik : MonoBehaviour
     void secondStage() {
 
         Backward(JointsSB, LinksSB, initialPosition);
-        Backward(Joints1, Links1, JointsSB.LastOrDefault().position);
-        Backward(Joints2, Links2, JointsSB.LastOrDefault().position);
+        Backward(Joints1, Links1, JointsSB.LastOrDefault().Pos());
+        Backward(Joints2, Links2, JointsSB.LastOrDefault().Pos());
 
     }
 
     void UpdateDistance() {
 
-        distance1 = Vector3.Distance(Joints1.LastOrDefault().position, target1.position);
-        distance2 = Vector3.Distance(Joints2.LastOrDefault().position, target2.position);
+        distance1 = MyVector3.Distance(Joints1.LastOrDefault().Pos(), target1.Pos());
+        distance2 = MyVector3.Distance(Joints2.LastOrDefault().Pos(), target2.Pos());
     }
 }
