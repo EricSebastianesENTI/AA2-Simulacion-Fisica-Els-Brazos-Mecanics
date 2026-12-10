@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Gradient : MonoBehaviour
+public class Gradient_simplificado : MonoBehaviour
 {
     public Transform Joint0;
     public Transform Joint1;

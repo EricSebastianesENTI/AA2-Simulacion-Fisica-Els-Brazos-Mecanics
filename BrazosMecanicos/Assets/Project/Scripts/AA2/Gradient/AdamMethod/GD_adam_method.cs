@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Gradient : MonoBehaviour
+public class GD_adam_method : MonoBehaviour
 {
     public Transform Joint0;
     public Transform Joint1;
