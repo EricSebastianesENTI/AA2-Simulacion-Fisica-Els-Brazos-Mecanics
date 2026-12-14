@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Gradient : MonoBehaviour
@@ -14,8 +12,8 @@ public class Gradient : MonoBehaviour
     public float alpha = 0.1f;
     private float tolerance = 1f;
     private float costFunction; 
-    private Vector3 gradient;
-    private Vector3 theta; 
+    private MyVector3 gradient;
+    private MyVector3 theta; 
 
 
     private float l1;
@@ -25,12 +23,13 @@ public class Gradient : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        l1 = Vector3.Distance(Joint0.position, Joint1.position);
-        l2 = Vector3.Distance(Joint1.position, Joint2.position);
-        l3 = Vector3.Distance(Joint2.position, endFactor.position);
+        l1 = MyVector3.Distance(Joint0.Pos(), Joint1.Pos());
+        l2 = MyVector3.Distance(Joint1.Pos(), Joint2.Pos());
+        l3 = MyVector3.Distance(Joint2.Pos(), endFactor.Pos());
 
-        costFunction = Vector3.Distance(endFactor.position, target.position) * Vector3.Distance(endFactor.position, target.position);
-        theta = Vector3.zero;
+        float d = MyVector3.Distance(endFactor.Pos(), target.Pos());
+        costFunction = d * d;
+        theta = MyVector3.Zero;
     }
 
     // Update is called once per frame
@@ -41,40 +40,39 @@ public class Gradient : MonoBehaviour
 
             gradient = CalculateGradient();
             theta += -alpha * gradient;
-            endFactor.position = GetEndFactorPosition();
+            endFactor.SetPos(GetEndFactorPosition());
             
 
-            Joint1.position = GetJoint1Position();
-            Joint2.position = GetJoint2Position();
+            Joint1.SetPos(GetJoint1Position());
+            Joint2.SetPos(GetJoint2Position());
         }
 
-        costFunction = Vector3.Distance(endFactor.position, target.position) * Vector3.Distance(endFactor.position, target.position);
-
-
+        float d = MyVector3.Distance(endFactor.Pos(), target.Pos());
+        costFunction = d * d;
 
     }
 
 
-    Vector3 CalculateGradient() {
+    MyVector3 CalculateGradient() {
 
-        Vector3 gradientVector;
+        MyVector3 gradientVector = MyVector3.Zero;
 
-        Vector3 coeff = 2 * (endFactor.position - target.position);
+        MyVector3 coeff = 2 * (endFactor.Pos() - target.Pos());
 
-        gradientVector.x = -coeff.x * (l1 * Mathf.Sin(theta.x) 
-            + l2 * Mathf.Sin(theta.x + theta.y) 
-            + l3 * Mathf.Sin(theta.x + theta.y + theta.z)) 
-            + coeff.y * (l1 * Mathf.Cos(theta.x) + 
-            l2 * Mathf.Cos(theta.x + theta.y) +
-            l3 * Mathf.Cos(theta.x + theta.y + theta.z));
+        gradientVector.x = -coeff.x * (l1 * MyMath.Sin(theta.x) 
+            + l2 * MyMath.Sin(theta.x + theta.y) 
+            + l3 * MyMath.Sin(theta.x + theta.y + theta.z)) 
+            + coeff.y * (l1 * MyMath.Cos(theta.x) + 
+            l2 * MyMath.Cos(theta.x + theta.y) +
+            l3 * MyMath.Cos(theta.x + theta.y + theta.z));
 
-        gradientVector.y = -coeff.x * (l2 * Mathf.Sin(theta.x + theta.y)
-            + l3 * Mathf.Sin(theta.x + theta.y + theta.z))
-            + coeff.y * (l2 * Mathf.Cos(theta.x + theta.y) +
-            l3 * Mathf.Cos(theta.x + theta.y + theta.z));
+        gradientVector.y = -coeff.x * (l2 * MyMath.Sin(theta.x + theta.y)
+            + l3 * MyMath.Sin(theta.x + theta.y + theta.z))
+            + coeff.y * (l2 * MyMath.Cos(theta.x + theta.y) +
+            l3 * MyMath.Cos(theta.x + theta.y + theta.z));
 
-        gradientVector.z = -coeff.x * (l3 * Mathf.Sin(theta.x + theta.y + theta.z))  
-                         + coeff.y * ( l3 * Mathf.Cos(theta.x + theta.y + theta.z));
+        gradientVector.z = -coeff.x * (l3 * MyMath.Sin(theta.x + theta.y + theta.z))  
+                         + coeff.y * ( l3 * MyMath.Cos(theta.x + theta.y + theta.z));
 
 
         gradientVector.Normalize();
@@ -85,42 +83,45 @@ public class Gradient : MonoBehaviour
     }
 
 
-    Vector3 GetEndFactorPosition() 
+    MyVector3 GetEndFactorPosition() 
     {
-        Vector3 newPosition;
+        MyVector3 j0 = Joint0.Pos();
+        MyVector3 newPosition = MyVector3.Zero;
 
-        newPosition.x = Joint0.position.x + l1 * Mathf.Cos(theta.x) 
-                       + l2 * Mathf.Cos(theta.x + theta.y)
-                       + l3*Mathf.Cos(theta.x + theta.y + theta.z); 
-        newPosition.y = Joint0.position.y + l1 * Mathf.Sin(theta.x)
-                       + l2 * Mathf.Sin(theta.x + theta.y)
-                       + l3 * Mathf.Sin(theta.x + theta.y + theta.z);
+        newPosition.x = j0.x + l1 * MyMath.Cos(theta.x) 
+                       + l2 * MyMath.Cos(theta.x + theta.y)
+                       + l3*MyMath.Cos(theta.x + theta.y + theta.z); 
+        newPosition.y = j0.y + l1 * MyMath.Sin(theta.x)
+                       + l2 * MyMath.Sin(theta.x + theta.y)
+                       + l3 * MyMath.Sin(theta.x + theta.y + theta.z);
 
         newPosition.z = 0;
 
         return newPosition;
     }
 
-    Vector3 GetJoint2Position()
+    MyVector3 GetJoint2Position()
     {
-        Vector3 newPosition;
+        MyVector3 j0 = Joint0.Pos();
+        MyVector3 newPosition = MyVector3.Zero;
 
-        newPosition.x = Joint0.position.x + l1 * Mathf.Cos(theta.x)
-                       + l2 * Mathf.Cos(theta.x + theta.y);
-        newPosition.y = Joint0.position.y + l1 * Mathf.Sin(theta.x)
-                       + l2 * Mathf.Sin(theta.x + theta.y);
+        newPosition.x = j0.x + l1 * MyMath.Cos(theta.x)
+                       + l2 * MyMath.Cos(theta.x + theta.y);
+        newPosition.y = j0.y + l1 * MyMath.Sin(theta.x)
+                       + l2 * MyMath.Sin(theta.x + theta.y);
 
         newPosition.z = 0;
 
         return newPosition;
     }
 
-    Vector3 GetJoint1Position()
+    MyVector3 GetJoint1Position()
     {
-        Vector3 newPosition;
+        MyVector3 j0 = Joint0.Pos();
+        MyVector3 newPosition = MyVector3.Zero;
 
-        newPosition.x = Joint0.position.x + l1 * Mathf.Cos(theta.x);
-        newPosition.y = Joint0.position.y + l1 * Mathf.Sin(theta.x);
+        newPosition.x = j0.x + l1 * MyMath.Cos(theta.x);
+        newPosition.y = j0.y + l1 * MyMath.Sin(theta.x);
 
         newPosition.z = 0;
 

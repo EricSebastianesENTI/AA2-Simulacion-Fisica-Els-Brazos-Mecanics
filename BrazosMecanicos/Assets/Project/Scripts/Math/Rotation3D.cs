@@ -1,12 +1,11 @@
-using UnityEngine;
 using System;
 
 public static class Rotation3D {
 
-    public static Vector3 MatrixRot(Vector3 p, float angle, string axis) {
+    public static MyVector3 MatrixRot(MyVector3 p, float angle, string axis) {
 
-        float c = (float)Math.Cos(angle);
-        float s = (float)Math.Sin(angle);
+        float c = MyMath.Cos(angle);
+        float s = MyMath.Sin(angle);
 
 
         if(axis == "z")
@@ -14,7 +13,7 @@ public static class Rotation3D {
             float newX = c * p.x - s * p.y;
             float newY = s * p.x + c * p.y;
 
-            return new Vector3(newX, newY, p.z);
+            return new MyVector3(newX, newY, p.z);
         }
 
         if (axis == "x") {
@@ -22,7 +21,7 @@ public static class Rotation3D {
             float newY = c * p.y - s * p.z;
             float newZ = s* p.y + c * p.z;
 
-            return new Vector3(p.x, newY, newZ);
+            return new MyVector3(p.x, newY, newZ);
         }
 
         if (axis == "y")
@@ -30,7 +29,7 @@ public static class Rotation3D {
             float newX = c * p.x + s * p.z;
             float newZ = -s * p.x + c * p.z;
 
-            return new Vector3(newX, p.y, newZ);
+            return new MyVector3(newX, p.y, newZ);
         }
 
         throw new ArgumentException("Axis must be x, y or z");
@@ -38,28 +37,28 @@ public static class Rotation3D {
     }
 
 
-    public static Vector3 QuaternionRot(Vector3 p, float angle, Vector3 axis) {
+    public static MyVector3 QuaternionRot(MyVector3 p, float angle, MyVector3 axis) {
 
 
         MyQuaternion q = new MyQuaternion(0, p.x, p.y, p.z);
 
         axis.Normalize();
 
-        float c = (float)Math.Cos(angle * 0.5);
-        float s = (float)Math.Sin(angle * 0.5);
+        float c = MyMath.Cos(angle * 0.5f);
+        float s = MyMath.Sin(angle * 0.5f);
 
         MyQuaternion alpha = new MyQuaternion(c, axis.x * s, axis.y * s, axis.z * s);
         MyQuaternion inverse_alpha = alpha.Conjugate();
 
         MyQuaternion result = MyQuaternion.Multiply(alpha, MyQuaternion.Multiply(q, inverse_alpha));
 
-        return new Vector3(result.x, result.y, result.z);
+        return new MyVector3(result.x, result.y, result.z);
 
     
     }
 
 
-    public static Vector3 QuaternionRot(Vector3 p, MyQuaternion q) {
+    public static MyVector3 QuaternionRot(MyVector3 p, MyQuaternion q) {
 
         q = q.Normalize();
         MyQuaternion p_quat = new MyQuaternion(0.0f, p.x, p.y, p.z);
@@ -67,7 +66,7 @@ public static class Rotation3D {
 
         MyQuaternion result = MyQuaternion.Multiply(q, MyQuaternion.Multiply(p_quat, inverse_q));
 
-        return new Vector3(result.x, result.y, result.z);
+        return new MyVector3(result.x, result.y, result.z);
     }
 
 

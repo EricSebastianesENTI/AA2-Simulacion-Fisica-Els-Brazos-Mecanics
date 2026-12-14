@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,7 +14,7 @@ public class FK1 : MonoBehaviour
 
     public List<float> previousAngles = new List<float>();
 
-    Vector3 axis = new Vector3(0.0f, 0.0f, 1.0f);
+    MyVector3 axis = new MyVector3(0.0f, 0.0f, 1.0f);
 
     private float time = 0.0f;
     public float dt = 0.02f;
@@ -51,23 +50,27 @@ public class FK1 : MonoBehaviour
     {
         if (time < 1.0f) {
 
+            // Leemos las posiciones una vez, aplicamos FK con nuestra libreria y las escribimos
+            List<MyVector3> positions = UnityBridge.GetPositions(joints);
+
             for (int i = 0; i < hinges.Count; i++)
             {
 
 
                 MyQuaternion q = Interpolation.SLERP(initialRotations[i], finalRotations[i], time);
 
-                float currentAngle = 2.0f * Mathf.Atan2(q.z, q.w);
+                float currentAngle = 2.0f * MyMath.Atan2(q.z, q.w);
 
                 float deltaAngle = currentAngle - previousAngles[i];
-                FK.ApplyFK(joints, axis, deltaAngle, i);
+                FK.ApplyFK(positions, axis, deltaAngle, i);
 
 
                 previousAngles[i] = currentAngle;
                 
             }
+            UnityBridge.SetPositions(joints, positions);
             UpdateVisualLinks();
-            time = Math.Min(time + dt, 1.0f);
+            time = MyMath.Min(time + dt, 1.0f);
 
         }
 

@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class CCD : MonoBehaviour
@@ -11,7 +9,7 @@ public class CCD : MonoBehaviour
     public Transform end;
 
     private int index = 2; ///
-    private Vector3[] Joints = new Vector3[3];
+    private MyVector3[] Joints = new MyVector3[3];
 
     //target
     public Transform target;
@@ -24,24 +22,24 @@ public class CCD : MonoBehaviour
 
     //rotation variables
     private float angleRotation;
-    private Vector3 axisRotation;
+    private MyVector3 axisRotation;
 
     //Conexions between Joints
 
-    private Vector3[] Links;
+    private MyVector3[] Links;
 
    
 
     // Start is called before the first frame update
     void Start()
     {
-        Joints[0] = Joint0.position;
-        Joints[1] = Joint1.position;
-        Joints[2] = Joint2.position;
+        Joints[0] = Joint0.Pos();
+        Joints[1] = Joint1.Pos();
+        Joints[2] = Joint2.Pos();
 
         getLinks();
 
-        distance = Vector3.Magnitude(Links[2]);
+        distance = MyVector3.Magnitude(Links[2]);
     }
 
     // Update is called once per frame
@@ -49,12 +47,13 @@ public class CCD : MonoBehaviour
     {
         if (countIterations < maxIterations && distance > tolerance) { 
         
-            Vector3 currentJoint = Joints[index];
-            Vector3[] referenceVectors;
+            MyVector3 currentJoint = Joints[index];
+            MyVector3[] referenceVectors;
             referenceVectors = getVectors(currentJoint);
             angleRotation = getAngleRotation(referenceVectors);
             axisRotation = getAxisRotation(referenceVectors);
-            Quaternion rotation = Quaternion.AngleAxis(angleRotation * 180 / Mathf.PI, axisRotation);
+            // Nuestro AngleAxis trabaja en RADIANES (ya no hace falta pasar a grados)
+            MyQuaternion rotation = MyQuaternion.AngleAxis(angleRotation, axisRotation);
             UpdatePosition(index, rotation);
 
 
@@ -68,7 +67,7 @@ public class CCD : MonoBehaviour
 
     void getLinks() {
 
-        Links = new Vector3[3];
+        Links = new MyVector3[3];
         for (int i = 0; i < 2; i++)
         {
             Links[i] = Joints[i + 1] - Joints[i];
@@ -76,35 +75,35 @@ public class CCD : MonoBehaviour
         
         }
 
-        Links[2] = end.position - Joints[2];
+        Links[2] = end.Pos() - Joints[2];
     
     }
 
-    Vector3[] getVectors(Vector3 joint)
+    MyVector3[] getVectors(MyVector3 joint)
     {
-        Vector3[] referenceVectors = new Vector3[2];
+        MyVector3[] referenceVectors = new MyVector3[2];
 
-        referenceVectors[0] = Vector3.Normalize(end.position - joint);
-        referenceVectors[1] = Vector3.Normalize(target.position - joint);
+        referenceVectors[0] = MyVector3.Normalize(end.Pos() - joint);
+        referenceVectors[1] = MyVector3.Normalize(target.Pos() - joint);
 
         return referenceVectors;
     }
 
-    float getAngleRotation(Vector3[] vectors) {
+    float getAngleRotation(MyVector3[] vectors) {
 
         float angle;
-        angle = Mathf.Acos(Mathf.Clamp(Vector3.Dot(vectors[0], vectors[1]), -1.0f, 1.0f));
+        angle = MyMath.Acos(MyMath.Clamp(MyVector3.Dot(vectors[0], vectors[1]), -1.0f, 1.0f));
         return angle;
     }
 
-    Vector3 getAxisRotation(Vector3[] vectors) {
-        Vector3 axis = Vector3.Cross(vectors[0], vectors[1]);
+    MyVector3 getAxisRotation(MyVector3[] vectors) {
+        MyVector3 axis = MyVector3.Cross(vectors[0], vectors[1]);
         axis.Normalize();
         return axis;
 
     }
 
-    void UpdatePosition(int index, Quaternion q) {
+    void UpdatePosition(int index, MyQuaternion q) {
 
         if (index < 2) {
 
@@ -115,11 +114,11 @@ public class CCD : MonoBehaviour
 
         }
 
-        end.position = Joints[2] + q * Links[2];
+        end.SetPos(Joints[2] + q * Links[2]);
 
-        Joint0.position = Joints[0];
-        Joint1.position = Joints[1];
-        Joint2.position = Joints[2];
+        Joint0.SetPos(Joints[0]);
+        Joint1.SetPos(Joints[1]);
+        Joint2.SetPos(Joints[2]);
 
 
         getLinks();
@@ -128,4 +127,3 @@ public class CCD : MonoBehaviour
 
 
 }
- 
