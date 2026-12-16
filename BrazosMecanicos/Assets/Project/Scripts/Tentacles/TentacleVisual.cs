@@ -56,7 +56,8 @@ public class TentacleVisual
         return MyMath.Lerp(baseThickness, tipThickness, t);
     }
 
-    public void Update(MyVector3[] positions, MyQuaternion[] rotations, float[] lengths)
+    // La longitud de cada segment es llegeix de la cadena (inclou el factor telescopic).
+    public void Update(MyVector3[] positions, MyQuaternion[] rotations, TentacleChain chain)
     {
         for (int i = 0; i < segments.Length; i++)
         {
@@ -65,7 +66,7 @@ public class TentacleVisual
             float w = ThicknessAt(i);
             segments[i].SetPos((positions[i] + positions[i + 1]) * 0.5f);
             segments[i].SetRot(rotations[i]);
-            segments[i].localScale = new Vector3(w, lengths[i] * 0.5f, w);
+            segments[i].localScale = new Vector3(w, chain.SegmentLength(i) * 0.5f, w);
         }
 
         for (int i = 0; i < joints.Length; i++)

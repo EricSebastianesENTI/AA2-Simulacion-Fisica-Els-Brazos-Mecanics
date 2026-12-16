@@ -1,5 +1,5 @@
 using UnityEngine;
-#region Information
+
 // Prova de la IK per gradient descendent.
 //
 // US:
@@ -10,7 +10,6 @@ using UnityEngine;
 //     "orbitTarget" el fa moure sol en cercle per provar un objectiu mobil.
 //  4. Tots els parametres del solver es poden tocar en directe des de l'Inspector.
 //  5. Clic dret al component -> "Compara gradients" (analitic vs numeric).
-#endregion
 public class TentacleIKTest : MonoBehaviour
 {
     [Header("Objectiu")]
@@ -66,7 +65,8 @@ public class TentacleIKTest : MonoBehaviour
         positions = new MyVector3[segmentCount + 1];
         rotations = new MyQuaternion[segmentCount];
 
-        visual = new TentacleVisual(name + "_Visual", segmentCount, baseThickness, tipThickness, segmentColor, jointColor);
+        visual = new TentacleVisual(name + "_Visual", segmentCount,
+                                    baseThickness, tipThickness, segmentColor, jointColor);
 
         if (target == null)
         {
@@ -91,7 +91,9 @@ public class TentacleIKTest : MonoBehaviour
             orbitTime += Time.deltaTime;
             MyVector3 c = transform.Pos();
             float a = orbitTime * orbitSpeed;
-            target.SetPos(new MyVector3(c.x + orbitRadius * MyMath.Cos(a), c.y + orbitHeight + 0.5f * MyMath.Sin(2.0f * a), c.z + orbitRadius * MyMath.Sin(a)));
+            target.SetPos(new MyVector3(c.x + orbitRadius * MyMath.Cos(a),
+                                        c.y + orbitHeight + 0.5f * MyMath.Sin(2.0f * a),
+                                        c.z + orbitRadius * MyMath.Sin(a)));
         }
 
         // Base = aquest GameObject
@@ -101,11 +103,11 @@ public class TentacleIKTest : MonoBehaviour
         ApplySettings();
 
         float t0 = Time.realtimeSinceStartup;
-        solver.Solve(theta, target.Pos());
+        solver.Solve(theta, target.Pos(), Time.deltaTime);
         solveMs = (Time.realtimeSinceStartup - t0) * 1000.0f;
 
         chain.ComputeFK(theta, positions, rotations);
-        visual.Update(positions, rotations, chain.lengths);
+        visual.Update(positions, rotations, chain);
     }
 
     // Copia els valors de l'Inspector al solver (permet ajustar-los en directe).
@@ -138,7 +140,7 @@ public class TentacleIKTest : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, chain.TotalLength()); // abast maxim
     }
 
-    void OnGUI() //Lo cambiaremos a un canvas más adelante
+    void OnGUI()
     {
         if (!showStats || solver == null) return;
         GUI.Label(new Rect(10, 10, 450, 22),

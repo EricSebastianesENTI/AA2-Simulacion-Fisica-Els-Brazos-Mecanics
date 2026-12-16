@@ -15,7 +15,7 @@
 //    R_{-1} = baseRotation          p_0 = basePosition
 //    q_i    = AngleAxis(thX, X) * AngleAxis(thZ, Z)
 //    R_i    = R_{i-1} * q_i
-//    p_{i+1}= p_i + R_i * (Up * L_i)
+//    p_{i+1}= p_i + R_i * (Up * L_i * extension)
 public class TentacleChain
 {
     public readonly int segmentCount;
@@ -23,8 +23,12 @@ public class TentacleChain
     public MyVector3 basePosition = MyVector3.Zero;
     public MyQuaternion baseRotation = MyQuaternion.IdentityQuaternion();
 
-    // Longitud de cada segment (mes endavant les podrem optimitzar per "estirar/retreure").
+    // Longitud de REPOS de cada segment.
     public float[] lengths;
+
+    // Factor telescopic: tots els segments mesuren lengths[i] * extension.
+    // 1 = repos, > 1 = estirat, < 1 = retret. El pot optimitzar GradientIKSolver.
+    public float extension = 1.0f;
 
     // Buffers interns per no reservar memoria a cada crida.
     private readonly MyVector3[] scratchPositions;
@@ -46,12 +50,19 @@ public class TentacleChain
 
     public float[] CreateParameters() { return new float[ParameterCount]; }
 
-    public float TotalLength()
+    // Longitud total de repos (sense extensio).
+    public float RestLength()
     {
         float sum = 0.0f;
         for (int i = 0; i < segmentCount; i++) sum += lengths[i];
         return sum;
     }
+
+    // Longitud total actual (amb l'extensio aplicada).
+    public float TotalLength() { return RestLength() * extension; }
+
+    // Longitud actual del segment i.
+    public float SegmentLength(int i) { return lengths[i] * extension; }
 
     // ------------------------------------------------------------------
     // FK completa.
@@ -88,7 +99,7 @@ public class TentacleChain
             R = MyQuaternion.NormalizeSafe(R * qX * qZ);
             if (outRotations != null) outRotations[i] = R;
 
-            p = p + R * (MyVector3.Up * lengths[i]);
+            p = p + R * (MyVector3.Up * (lengths[i] * extension));
             outPositions[i + 1] = p;
         }
     }
