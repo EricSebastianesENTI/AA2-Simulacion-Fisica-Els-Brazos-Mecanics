@@ -10,6 +10,7 @@
 //     + restWeight      * sum theta_k^2                     -> postura natural
 //     + extensionWeight * (s - 1)^2                         -> nomes s'estira si cal
 //     + floorWeight     * sum_j max(0, terra + marge - p_j.y)^2   -> no travessar el terra
+//                         (j = 1..N, o 1..N-1 si floorIgnoresTip: la punta d'una cama SI ha de tocar el terra)
 //
 // GRADIENT ANALITIC
 //   d p_j / d theta_k = eix_k x (p_j - pivot_k)     (si l'articulacio k es abans de j)
@@ -45,6 +46,8 @@ public class GradientIKSolver
     public float floorY = 0.0f;
     public float floorMargin = 0.1f;
     public float floorWeight = 10.0f;
+    // true = la punta pot tocar el terra (cames). Les articulacions continuen sense poder-lo travessar.
+    public bool floorIgnoresTip = false;
 
     // ---------------- Restriccions ----------------
     public float[] minAngle;               // radians, null = sense limits
@@ -178,6 +181,9 @@ public class GradientIKSolver
         return LastDistance;
     }
 
+    // Ultim punt de la cadena que te en compte el terme de terra.
+    private int LastFloorPoint() { return floorIgnoresTip ? chain.segmentCount - 1 : chain.segmentCount; }
+
     // Pas d'un parametre: gradient simple o Adam (amb els seus moments m, v).
     private float ComputeStep(float g, ref float mk, ref float vk, float lr)
     {
@@ -214,7 +220,7 @@ public class GradientIKSolver
 
         if (useFloor)
         {
-            for (int j = 1; j <= chain.segmentCount; j++)
+            for (int j = 1; j <= LastFloorPoint(); j++)
             {
                 float pen = floorY + floorMargin - positions[j].y;
                 if (pen > 0.0f) c += floorWeight * pen * pen;
@@ -251,7 +257,7 @@ public class GradientIKSolver
             // Terra: cada punt p_j que hi ha despres d'aquesta articulacio
             if (useFloor)
             {
-                for (int j = joint + 1; j <= N; j++)
+                for (int j = joint + 1; j <= LastFloorPoint(); j++)
                 {
                     float pen = floorY + floorMargin - positions[j].y;
                     if (pen > 0.0f)
@@ -275,7 +281,7 @@ public class GradientIKSolver
 
             if (useFloor)
             {
-                for (int j = 1; j <= N; j++)
+                for (int j = 1; j <= LastFloorPoint(); j++)
                 {
                     float pen = floorY + floorMargin - positions[j].y;
                     if (pen > 0.0f) outGradExt += floorWeight * 2.0f * pen * (-(positions[j].y - basePos.y) / s);
@@ -324,4 +330,4 @@ public class GradientIKSolver
         for (int k = 0; k < n; k++) maxErr = MyMath.Max(maxErr, MyMath.Abs(a[k] - b[k]));
         return maxErr;
     }
-}   
+}
