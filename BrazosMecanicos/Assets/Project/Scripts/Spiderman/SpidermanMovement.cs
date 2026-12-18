@@ -34,9 +34,7 @@ public class SpidermanMovement : MonoBehaviour
     public float ceilingY = 7.0f;              // on s'enganxen les teranyines
     public List<Transform> platforms = new List<Transform>();
 
-    [Header("Cos")]
-    public float bodyRadius = 0.3f;
-    public float stepHeight = 0.3f;            // diferencies d'alcada mes petites es pugen caminant
+    private float bodyRadius = 0.25f;
 
     [Header("Aleatorietat")]
     public int seed = 0;                       // 0 = diferent a cada Play
@@ -67,11 +65,6 @@ public class SpidermanMovement : MonoBehaviour
     public float reelSpeed = 3.0f;             // m/s que es recull la corda
     public float minRope = 1.5f;
     public Transform webStartPos;
-
-    [Header("Debug")]
-    public bool showState = true;
-    public Color webColor = Color.white;
-
     public Moviment State { get; private set; }
     public MyVector3 Position { get { return position; } }
     public MyVector3 Velocity { get { return velocity; } }
@@ -205,8 +198,8 @@ public class SpidermanMovement : MonoBehaviour
         position = next;
 
         // Si surt d'una plataforma, cau
-        float ground = SurfaceBelow(position.x, position.z, Feet() + stepHeight);
-        if (Feet() > ground + 0.05f) { State = Moviment.Caient; return; }
+        float ground = SurfaceBelow(position.x, position.z, position.y);
+        if (position.y > ground + 0.05f) { State = Moviment.Caient; return; }
         position.y = ground;
     }
     // ---- Saltar ----
@@ -236,7 +229,7 @@ public class SpidermanMovement : MonoBehaviour
     // Saltant i Caient comparteixen la mateixa fisica (Euler semi-implicit).
     void UpdateAirborne(float dt)
     {
-        float prevFeet = Feet();
+        float prevFeet = position.y;
         velocity.y -= gravity * dt;
 
         MyVector3 next = position + velocity * dt;
@@ -250,7 +243,7 @@ public class SpidermanMovement : MonoBehaviour
 
         // Aterratge (nomes sobre superficies que eren per sota dels peus)
         float ground = SurfaceBelow(position.x, position.z, prevFeet + 0.05f);
-        if (velocity.y <= 0.0f && Feet() <= ground)
+        if (velocity.y <= 0.0f && position.y <= ground)
         {
             position.y = ground;   
             EnterIdle();
@@ -312,8 +305,8 @@ public class SpidermanMovement : MonoBehaviour
         }
 
         // No travessar terra ni sostre de les plataformes
-        float ground = SurfaceBelow(position.x, position.z, Feet() + stepHeight);
-        if (Feet() < ground)
+        float ground = SurfaceBelow(position.x, position.z, position.y);
+        if (position.y < ground)
         {
             position.y = ground;
             if (velocity.y < 0.0f) velocity.y = 0.0f;
@@ -325,9 +318,6 @@ public class SpidermanMovement : MonoBehaviour
             State = Moviment.Caient;
         }
     }
-    // ---------------------------- Utilitats ----------------------------
-    float Feet() { return position.y; }
-
     // Superficie mes alta (terra o sostre d'una plataforma) sota (x, z) que no estigui per sobre de maxY.
     float SurfaceBelow(float x, float z, float maxY)
     {
@@ -347,7 +337,7 @@ public class SpidermanMovement : MonoBehaviour
             Box b = boxes[i];
             bool inside = p.x > b.minX - bodyRadius && p.x < b.maxX + bodyRadius &&
                           p.z > b.minZ - bodyRadius && p.z < b.maxZ + bodyRadius;
-            if (inside && b.topY > feet + stepHeight) return i;
+            if (inside && b.topY > feet) return i;
         }
         return -1;
     }
@@ -393,7 +383,7 @@ public class SpidermanMovement : MonoBehaviour
     float Rand(float a, float b) { return a + (b - a) * Rand01(); }
     void CreateWeb()
     {
-        GameObject go = new GameObject("Teranyina");
+        GameObject go = new GameObject("Web");
         go.transform.SetParent(webStartPos, false);
         web = go.AddComponent<LineRenderer>();
         web.positionCount = 2;
@@ -403,7 +393,7 @@ public class SpidermanMovement : MonoBehaviour
         Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
         if (sh == null) sh = Shader.Find("Sprites/Default");
         Material mat = new Material(sh);
-        mat.color = webColor;
+        mat.color = Color.white;
         web.material = mat;
         web.enabled = false;
     }
