@@ -9,12 +9,15 @@
 //     + smoothWeight    * sum (theta_k - theta_inici_k)^2   -> no saltar d'un frame a l'altre
 //     + restWeight      * sum theta_k^2                     -> postura natural
 //     + extensionWeight * (s - 1)^2                         -> nomes s'estira si cal
+//     + tipDirectionWeight * |d - u|^2                      -> la punta apunta en la direccio u
+//                         (d = direccio de l'ultim segment; opcional: useTipDirection)
 //     + floorWeight     * sum_j max(0, terra + marge - p_j.y)^2   -> no travessar el terra
 //                         (j = 1..N, o 1..N-1 si floorIgnoresTip: la punta d'una cama SI ha de tocar el terra)
 //
 // GRADIENT ANALITIC
 //   d p_j / d theta_k = eix_k x (p_j - pivot_k)     (si l'articulacio k es abans de j)
 //   d p_j / d s       = (p_j - base) / s            (tots els segments s'escalen igual)
+//   d d   / d theta_k = eix_k x d                   (girar l'angle k fa girar l'ultim segment)
 //
 // RESTRICCIONS (es projecten despres de CADA iteracio, no al final):
 //   - limits articulars             theta_k en [minAngle_k, maxAngle_k]
@@ -48,6 +51,11 @@ public class GradientIKSolver
     public float floorWeight = 10.0f;
     // true = la punta pot tocar el terra (cames). Les articulacions continuen sense poder-lo travessar.
     public bool floorIgnoresTip = false;
+
+    // Orientacio de la punta (per encarar la pinca cap al que vol agafar)
+    public bool useTipDirection = false;
+    public MyVector3 tipDirection = MyVector3.Up;   // direccio desitjada (unitaria)
+    public float tipDirectionWeight = 0.3f;
 
     // ---------------- Restriccions ----------------
     public float[] minAngle;               // radians, null = sense limits
@@ -181,6 +189,13 @@ public class GradientIKSolver
         return LastDistance;
     }
 
+    // Direccio de l'ultim segment (amb les posicions calculades per l'ultima FK).
+    private MyVector3 TipDir()
+    {
+        int N = chain.segmentCount;
+        return (positions[N] - positions[N - 1]).Normalized();
+    }
+
     // Ultim punt de la cadena que te en compte el terme de terra.
     private int LastFloorPoint() { return floorIgnoresTip ? chain.segmentCount - 1 : chain.segmentCount; }
 
@@ -218,6 +233,12 @@ public class GradientIKSolver
             c += extensionWeight * ds * ds;
         }
 
+        if (useTipDirection)
+        {
+            MyVector3 dd = TipDir() - tipDirection;
+            c += tipDirectionWeight * MyVector3.Dot(dd, dd);
+        }
+
         if (useFloor)
         {
             for (int j = 1; j <= LastFloorPoint(); j++)
@@ -240,6 +261,8 @@ public class GradientIKSolver
         MyVector3 basePos = positions[0];
         MyVector3 end = positions[N];
         MyVector3 e = end - target;
+        MyVector3 d = TipDir();
+        MyVector3 dErr = d - tipDirection;
 
         for (int k = 0; k < n; k++)
         {
@@ -253,6 +276,10 @@ public class GradientIKSolver
             // Suavitat i postura
             g += 2.0f * smoothWeight * (theta[k] - thetaPrev[k]);
             g += 2.0f * restWeight * theta[k];
+
+            // Orientacio: d d / d theta_k = eix_k x d
+            if (useTipDirection)
+                g += 2.0f * tipDirectionWeight * MyVector3.Dot(dErr, MyVector3.Cross(axes[k], d));
 
             // Terra: cada punt p_j que hi ha despres d'aquesta articulacio
             if (useFloor)

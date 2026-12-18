@@ -27,6 +27,9 @@ public class TentacleArmSettings
     public float smoothWeight = 0.05f;
     public float restWeight = 0.002f;
 
+    // ---- Orientacio de la punta (nomes quan un controlador la demana) ----
+    public float tipDirectionWeight = 0.3f;
+
     // ---- Terra ----
     public bool useFloor = true;
     public float floorY = 0.0f;
@@ -77,6 +80,8 @@ public class TentacleArmSettings
 
         solver.smoothWeight = smoothWeight;
         solver.restWeight = restWeight;
+
+        solver.tipDirectionWeight = tipDirectionWeight;
 
         solver.useFloor = useFloor;
         solver.floorY = floorY;

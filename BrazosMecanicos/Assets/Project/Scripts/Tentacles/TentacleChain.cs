@@ -13,7 +13,9 @@
 //
 // FK:
 //    R_{-1} = baseRotation          p_0 = basePosition
-//    q_i    = AngleAxis(thX, X) * AngleAxis(thZ, Z)
+//    q_i    = rest_i * AngleAxis(thX, X) * AngleAxis(thZ, Z)
+//             (rest_i = rotacion de reposo del segmento; identidad = cadena recta.
+//              Con FromPoints, theta = 0 reproduce exactamente la pose del modelo 3D.)
 //    R_i    = R_{i-1} * q_i
 //    p_{i+1}= p_i + R_i * (Up * L_i * extension)
 public class TentacleChain
@@ -30,6 +32,10 @@ public class TentacleChain
     // 1 = repos, > 1 = estirat, < 1 = retret. El pot optimitzar GradientIKSolver.
     public float extension = 1.0f;
 
+    // Rotacion de REPOSO de cada segmento respecto del anterior (null = todas identidad).
+    // Con theta = 0 la cadena adopta esta pose; los angulos se miden a partir de ella.
+    public MyQuaternion[] restRotations;
+
     // Buffers interns per no reservar memoria a cada crida.
     private readonly MyVector3[] scratchPositions;
     private readonly MyVector3[] scratchAxes;
@@ -43,6 +49,35 @@ public class TentacleChain
 
         scratchPositions = new MyVector3[segmentCount + 1];
         scratchAxes = new MyVector3[2 * segmentCount];
+    }
+
+    // ------------------------------------------------------------------
+    // Crea una cadena que, con theta = 0, pasa EXACTAMENTE por los puntos dados
+    // (p. ej. unos pocos huesos de control de un modelo 3D).
+    //   points[0] = base, points[N] = punta.   baseRotation = rotacion actual de la base.
+    // Para cada segmento se elige la rotacion minima que lleva la direccion del
+    // segmento anterior (+Y) a la direccion del nuevo: asi no se introduce giro (twist).
+    // ------------------------------------------------------------------
+    public static TentacleChain FromPoints(MyVector3[] points, MyQuaternion baseRotation)
+    {
+        int n = points.Length - 1;
+        TentacleChain chain = new TentacleChain(n, 1.0f);
+        chain.basePosition = points[0];
+        chain.baseRotation = baseRotation;
+        chain.restRotations = new MyQuaternion[n];
+
+        MyQuaternion Rprev = baseRotation;
+        for (int i = 0; i < n; i++)
+        {
+            MyVector3 seg = points[i + 1] - points[i];
+            chain.lengths[i] = seg.Magnitude();
+
+            MyVector3 currentDir = Rprev * MyVector3.Up;
+            MyQuaternion Ri = MyQuaternion.NormalizeSafe(MyQuaternion.FromToRotation(currentDir, seg) * Rprev);
+            chain.restRotations[i] = MyQuaternion.NormalizeSafe(MyQuaternion.Inverse(Rprev) * Ri);
+            Rprev = Ri;
+        }
+        return chain;
     }
 
     // Nombre de parametres (angles) de la cadena: 2 per articulacio.
@@ -71,8 +106,8 @@ public class TentacleChain
     //   outAxes      : mida 2 * segmentCount  (eix MON de cada angle)       [opcional]
     //
     // L'eix mon de cada angle es el que fa servir el gradient analitic:
-    //   eix de thX_i = R_{i-1} * X
-    //   eix de thZ_i = R_{i-1} * qX_i * Z
+    //   eix de thX_i = R_{i-1} * rest_i * X
+    //   eix de thZ_i = R_{i-1} * rest_i * qX_i * Z
     // i el pivot dels dos es p_i.
     // ------------------------------------------------------------------
     public void ComputeFK(float[] theta,
@@ -86,6 +121,9 @@ public class TentacleChain
 
         for (int i = 0; i < segmentCount; i++)
         {
+            // Pose de reposo del segmento (los ejes de flexion se miden desde ella)
+            if (restRotations != null) R = R * restRotations[i];
+
             MyQuaternion qX = MyQuaternion.AngleAxis(theta[2 * i], MyVector3.Right);
             MyQuaternion qZ = MyQuaternion.AngleAxis(theta[2 * i + 1], MyVector3.Forward);
 
