@@ -2,11 +2,11 @@ using UnityEngine;
 #region Information
 // Part visual: connecta la maquina d'estats de SpidermanMovement amb l'Animator del model.
 //
-//   Quiet       -> Idle (bucle)
-//   Corrent     -> Run (bucle, velocitat segons la velocitat horitzontal)
-//   Saltant     -> Jump, comenca despres d'ajupir-se (ja som a l'aire) i es congela a la pose de caiguda
-//   Caient      -> Jump congelat a la pose de caiguda
-//   Balancejant -> ThrowWeb, es congela amb el brac estirat aguantant la teranyina
+//   Idle  -> Idle (bucle)
+//   Run   -> Run (bucle, velocitat segons la velocitat horitzontal)
+//   Jump  -> Jump, comenca despres d'ajupir-se (ja som a l'aire) i es congela a la pose de caiguda
+//   Fall  -> Jump congelat a la pose de caiguda
+//   Swing -> ThrowWeb, es congela amb el brac estirat aguantant la teranyina
 //
 // Els estats de l'Animator no tenen transicions: es canvia amb CrossFade des d'aqui.
 // Cada estat fa servir el parametre "Speed" com a multiplicador, aixi es pot congelar un clip
@@ -39,7 +39,7 @@ public class SpidermanAnimator : MonoBehaviour
     static readonly int SpeedParam = Animator.StringToHash("Speed");
 
     private SpidermanMovement movement;
-    private SpidermanMovement.Moviment lastState;
+    private SpidermanMovement.Movement lastState;
     private bool started;
 
     void Awake()
@@ -53,7 +53,7 @@ public class SpidermanAnimator : MonoBehaviour
     {
         if (animator == null || animator.runtimeAnimatorController == null) return;
 
-        SpidermanMovement.Moviment state = movement.State;
+        SpidermanMovement.Movement state = movement.State;
         if (!started || state != lastState)
         {
             OnEnterState(state, started ? lastState : state);
@@ -63,74 +63,78 @@ public class SpidermanAnimator : MonoBehaviour
         UpdateState(state);
     }
 
-    void OnEnterState(SpidermanMovement.Moviment state, SpidermanMovement.Moviment previous)
+    void OnEnterState(SpidermanMovement.Movement state, SpidermanMovement.Movement previous)
     {
         animator.SetFloat(SpeedParam, 1.0f);
         switch (state)
         {
-            case SpidermanMovement.Moviment.Quiet:
-                bool landing = previous == SpidermanMovement.Moviment.Saltant || previous == SpidermanMovement.Moviment.Caient;
+            case SpidermanMovement.Movement.Idle:
+                bool landing = previous == SpidermanMovement.Movement.Jump || previous == SpidermanMovement.Movement.Fall;
                 animator.CrossFadeInFixedTime(IdleState, landing ? landFade : crossFade);
                 break;
-            case SpidermanMovement.Moviment.Corrent:
+            case SpidermanMovement.Movement.Run:
                 animator.CrossFadeInFixedTime(RunState, crossFade);
                 break;
-            case SpidermanMovement.Moviment.Saltant:
+            case SpidermanMovement.Movement.Jump:
                 animator.CrossFadeInFixedTime(JumpState, crossFade * 0.5f, 0, jumpStartAt * ClipLength("Jump"));
                 break;
-            case SpidermanMovement.Moviment.Caient:
+            case SpidermanMovement.Movement.Fall:
                 // Si ja estem al clip Jump (sortim d'un salt), el deixem arribar a la pose de caiguda
                 if (!IsIn(JumpState))
                     animator.CrossFadeInFixedTime(JumpState, crossFade * 1.5f, 0, fallPoseAt * ClipLength("Jump"));
                 break;
-            case SpidermanMovement.Moviment.Balancejant:
+            case SpidermanMovement.Movement.Swing:
                 animator.CrossFadeInFixedTime(WebState, crossFade * 0.5f, 0, webStartAt * ClipLength("ThrowWeb"));
                 break;
         }
     }
 
-    void UpdateState(SpidermanMovement.Moviment state)
+    void UpdateState(SpidermanMovement.Movement state)
     {
         switch (state)
         {
-            case SpidermanMovement.Moviment.Corrent:
+            case SpidermanMovement.Movement.Run:
             {
-                MyVector3 v = movement.Velocity;
-                float flat = MyMath.Sqrt(v.x * v.x + v.z * v.z);
-                float k = movement.runSpeed > 0.0f ? flat / movement.runSpeed : 1.0f;
-                animator.SetFloat(SpeedParam, MyMath.Clamp(k, minRunAnimSpeed, maxRunAnimSpeed));
+                MyVector3 velocity = movement.Velocity;
+                float horizontalSpeed = MyMath.Sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+                float speedRatio = movement.runSpeed > 0.0f ? horizontalSpeed / movement.runSpeed : 1.0f;
+                animator.SetFloat(SpeedParam, MyMath.Clamp(speedRatio, minRunAnimSpeed, maxRunAnimSpeed));
                 break;
             }
-            case SpidermanMovement.Moviment.Saltant:
-            case SpidermanMovement.Moviment.Caient:
+            case SpidermanMovement.Movement.Jump:
+            case SpidermanMovement.Movement.Fall:
                 HoldAt(JumpState, fallPoseAt);
                 break;
-            case SpidermanMovement.Moviment.Balancejant:
+            case SpidermanMovement.Movement.Swing:
                 HoldAt(WebState, webHoldAt);
                 break;
         }
     }
 
-    // Congela l'estat quan arriba a "t" (temps normalitzat), sense tocar el fos en curs.
-    void HoldAt(int stateHash, float t)
+    // Congela l'estat quan arriba a "holdTime" (temps normalitzat), sense tocar el fos en curs.
+    void HoldAt(int stateHash, float holdTime)
     {
-        AnimatorStateInfo info = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0)
-                                                            : animator.GetCurrentAnimatorStateInfo(0);
-        if (info.shortNameHash != stateHash) return;
-        animator.SetFloat(SpeedParam, info.normalizedTime >= t ? 0.0f : 1.0f);
+        AnimatorStateInfo stateInfo = ActiveStateInfo();
+        if (stateInfo.shortNameHash != stateHash) return;
+        animator.SetFloat(SpeedParam, stateInfo.normalizedTime >= holdTime ? 0.0f : 1.0f);
     }
 
     bool IsIn(int stateHash)
     {
-        AnimatorStateInfo info = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0)
-                                                            : animator.GetCurrentAnimatorStateInfo(0);
-        return info.shortNameHash == stateHash;
+        return ActiveStateInfo().shortNameHash == stateHash;
+    }
+
+    // Estat cap on anem: el seguent si hi ha un fos en curs, si no l'actual.
+    AnimatorStateInfo ActiveStateInfo()
+    {
+        return animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0)
+                                          : animator.GetCurrentAnimatorStateInfo(0);
     }
 
     float ClipLength(string clipName)
     {
-        foreach (AnimationClip c in animator.runtimeAnimatorController.animationClips)
-            if (c.name == clipName) return c.length;
+        foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+            if (clip.name == clipName) return clip.length;
         return 1.0f;
     }
 }
