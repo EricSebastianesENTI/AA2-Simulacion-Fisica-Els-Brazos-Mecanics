@@ -1,320 +1,278 @@
 public class GradientIKSolver
 {
-    public enum Method { GradientDescent, Adam }
+    // ---------------- Descenso (Adam) ----------------
+    public float learningRate = 0.02f;          // rad por iteracion aprox.
+    public int maxIterationsPerFrame = 20;
+    public float stopDistance = 0.01f;          // m: si la punta esta mas cerca, se para
+    public float maxAngleStepPerIteration = 0.1f;   // rad
+    public float adamBeta1 = 0.9f;
+    public float adamBeta2 = 0.999f;
+    public float adamEpsilon = 1e-8f;
 
-    // ---------------- Optimitzador ----------------
-    public Method method = Method.Adam;
-    public float learningRate = 0.02f;     // Adam: rad per iteracio aprox. | GD: multiplica el gradient
-    public int maxIterations = 20;         // iteracions per crida a Solve (per frame)
-    public float tolerance = 0.01f;        // metres: si la punta es mes a prop, parem
-    public float maxStep = 0.1f;           // rad: pas maxim per angle i iteracio
-
-    // Adam
-    public float beta1 = 0.9f;
-    public float beta2 = 0.999f;
-    public float epsilon = 1e-8f;
-
-    // ---------------- Pesos del cost ----------------
-    public float smoothWeight = 0.05f;
-    public float restWeight = 0.002f;
+    // ---------------- Pesos del coste ----------------
+    public float smoothnessWeight = 0.05f;
+    public float restPoseWeight = 0.002f;
 
     public bool useFloor = false;
-    public float floorY = 0.0f;
+    public float floorHeight = 0.0f;
     public float floorMargin = 0.1f;
     public float floorWeight = 10.0f;
-    // true = la punta pot tocar el terra (cames). Les articulacions continuen sense poder-lo travessar.
-    public bool floorIgnoresTip = false;
+    public bool tipCanTouchFloor = false;       // patas: la punta se apoya, las articulaciones no
 
-    // Orientacio de la punta (per encarar la pinca cap al que vol agafar)
-    public bool useTipDirection = false;
-    public MyVector3 tipDirection = MyVector3.Up;   // direccio desitjada (unitaria)
-    public float tipDirectionWeight = 0.3f;
+    public bool useTipOrientation = false;      // para encarar la pinza al objetivo
+    public MyVector3 desiredTipDirection = MyVector3.Up;
+    public float tipOrientationWeight = 0.3f;
 
-    // ---------------- Restriccions ----------------
-    public float[] minAngle;               // radians, null = sense limits
-    public float[] maxAngle;
-    public float maxAngularSpeed = 0.0f;   // rad/s, <= 0 = sense limit (recomanat: 180 graus/s = 3.14 rad/s)
+    // ---------------- Restricciones ----------------
+    public float[] minJointAngle;               // rad, null = sin limites
+    public float[] maxJointAngle;
+    public float maxAngularSpeed = 0.0f;        // rad/s, <= 0 = sin limite
 
-    // ---------------- Telescopi ----------------
-    public bool optimizeExtension = false;
+    // ---------------- Telescopio ----------------
+    public bool useTelescope = false;
     public float minExtension = 0.6f;
     public float maxExtension = 1.6f;
     public float extensionWeight = 0.5f;
     public float extensionLearningRate = 0.01f;
-    public float maxExtensionSpeed = 1.0f; // unitats de s per segon, <= 0 = sense limit
+    public float maxExtensionSpeed = 1.0f;      // por segundo, <= 0 = sin limite
 
-    // ---------------- Validacio ----------------
-    public bool useNumericGradient = false;
-    public float numericStep = 1e-3f;
-
-    // ---------------- Resultats de l'ultima crida ----------------
-    public int LastIterations { get; private set; }
+    // ---------------- Resultado de la ultima llamada ----------------
+    public int LastIterationCount { get; private set; }
     public float LastCost { get; private set; }
-    public float LastDistance { get; private set; }
+    public float LastTipDistance { get; private set; }
 
-    // ---------------- Estat intern ----------------
+    // ---------------- Estado interno ----------------
     private readonly TentacleChain chain;
-    private readonly int n;
+    private readonly int angleCount;
 
-    private readonly float[] m;      // Adam: primer moment (angles)
-    private readonly float[] v;      // Adam: segon moment  (angles)
-    private float mExt, vExt;        // Adam: moments de l'extensio
-    private int t = 0;               // Adam: passos fets (s'incrementa abans d'usar-lo)
+    private readonly float[] adamFirstMoment;   // media de los gradientes
+    private readonly float[] adamSecondMoment;  // media de los gradientes al cuadrado
+    private float extensionFirstMoment;
+    private float extensionSecondMoment;
+    private int adamStepCount = 0;
 
-    private readonly float[] grad;
-    private float gradExt;
-    private readonly float[] thetaPrev;
-    private float extPrev;
-    private readonly float[] scratchA;
-    private readonly float[] scratchB;
-    private readonly MyVector3[] positions;
-    private readonly MyVector3[] axes;
+    private readonly float[] angleGradient;
+    private float extensionGradient;
+    private readonly float[] anglesAtFrameStart;
+    private float extensionAtFrameStart;
+    private readonly MyVector3[] jointPositions;
+    private readonly MyVector3[] rotationAxes;
 
     public GradientIKSolver(TentacleChain chain)
     {
         this.chain = chain;
-        n = chain.ParameterCount;
+        angleCount = chain.AngleCount;
 
-        m = new float[n];
-        v = new float[n];
-        grad = new float[n];
-        thetaPrev = new float[n];
-        scratchA = new float[n];
-        scratchB = new float[n];
-        positions = new MyVector3[chain.segmentCount + 1];
-        axes = new MyVector3[n];
-        extPrev = chain.extension;
+        adamFirstMoment = new float[angleCount];
+        adamSecondMoment = new float[angleCount];
+        angleGradient = new float[angleCount];
+        anglesAtFrameStart = new float[angleCount];
+        jointPositions = new MyVector3[chain.segmentCount + 1];
+        rotationAxes = new MyVector3[angleCount];
+        extensionAtFrameStart = chain.telescopeFactor;
     }
 
-    // Mateix limit (en graus) per a tots els angles: [-maxDeg, +maxDeg].
-    public void SetUniformLimits(float maxDeg)
+    // Mismo limite (en grados) para todos los angulos: [-max, +max]
+    public void SetJointLimits(float maxAngleDegrees)
     {
-        minAngle = new float[n];
-        maxAngle = new float[n];
-        for (int k = 0; k < n; k++)
+        minJointAngle = new float[angleCount];
+        maxJointAngle = new float[angleCount];
+        for (int k = 0; k < angleCount; k++)
         {
-            minAngle[k] = -maxDeg * MyMath.Deg2Rad;
-            maxAngle[k] = maxDeg * MyMath.Deg2Rad;
+            minJointAngle[k] = -maxAngleDegrees * MyMath.Deg2Rad;
+            maxJointAngle[k] = maxAngleDegrees * MyMath.Deg2Rad;
         }
     }
 
-    // Esborra la "memoria" d'Adam (util quan es canvia d'objectiu bruscament).
+    // Borra la "memoria" de Adam (util si el objetivo cambia bruscamente)
     public void ResetOptimizer()
     {
-        for (int k = 0; k < n; k++) { m[k] = 0.0f; v[k] = 0.0f; }
-        mExt = 0.0f; vExt = 0.0f;
-        t = 0;
+        for (int k = 0; k < angleCount; k++)
+        {
+            adamFirstMoment[k] = 0.0f;
+            adamSecondMoment[k] = 0.0f;
+        }
+        extensionFirstMoment = 0.0f;
+        extensionSecondMoment = 0.0f;
+        adamStepCount = 0;
     }
 
-    public float Solve(float[] theta, MyVector3 target, float dt = 0.0f)
+    // Hasta maxIterationsPerFrame pasos de descenso. Modifica "angles" (y el
+    // telescopeFactor de la cadena). Devuelve la distancia final de la punta al objetivo.
+    // deltaTime: duracion del frame, para los limites de velocidad (<= 0 = sin limites).
+    public float Solve(float[] angles, MyVector3 target, float deltaTime)
     {
-        System.Array.Copy(theta, thetaPrev, n);
-        extPrev = chain.extension;
+        System.Array.Copy(angles, anglesAtFrameStart, angleCount);
+        extensionAtFrameStart = chain.telescopeFactor;
 
-        float maxDelta = (maxAngularSpeed > 0.0f && dt > 0.0f) ? maxAngularSpeed * dt : float.PositiveInfinity;
-        float maxExtDelta = (maxExtensionSpeed > 0.0f && dt > 0.0f) ? maxExtensionSpeed * dt : float.PositiveInfinity;
+        bool limitSpeed = deltaTime > 0.0f;
+        float maxAngleChange = (limitSpeed && maxAngularSpeed > 0.0f) ? maxAngularSpeed * deltaTime : float.PositiveInfinity;
+        float maxExtensionChange = (limitSpeed && maxExtensionSpeed > 0.0f) ? maxExtensionSpeed * deltaTime : float.PositiveInfinity;
 
-        int it = 0;
-        for (; it < maxIterations; it++)
+        int iteration = 0;
+        for (; iteration < maxIterationsPerFrame; iteration++)
         {
-            if (MyVector3.Distance(chain.EndEffector(theta), target) < tolerance) break;
+            if (MyVector3.Distance(chain.ComputeTipPosition(angles), target) < stopDistance) break;
 
-            if (useNumericGradient) NumericGradient(theta, target, grad, out gradExt);
-            else AnalyticGradient(theta, target, grad, out gradExt);
+            ComputeGradient(angles, target);
+            adamStepCount++;
 
-            if (method == Method.Adam) t++;
-
-            // ---- Angles ----
-            for (int k = 0; k < n; k++)
+            // ---- Angulos ----
+            for (int k = 0; k < angleCount; k++)
             {
-                float step = ComputeStep(grad[k], ref m[k], ref v[k], learningRate);
-                step = MyMath.Clamp(step, -maxStep, maxStep);
-                theta[k] -= step;
+                float step = AdamStep(angleGradient[k], ref adamFirstMoment[k], ref adamSecondMoment[k], learningRate);
+                step = MyMath.Clamp(step, -maxAngleStepPerIteration, maxAngleStepPerIteration);
+                angles[k] -= step;
 
-                // Finestra permesa = limits articulars  ∩  [inici - maxDelta, inici + maxDelta]
-                float lo = (minAngle != null) ? minAngle[k] : float.NegativeInfinity;
-                float hi = (maxAngle != null) ? maxAngle[k] : float.PositiveInfinity;
-                lo = MyMath.Max(lo, thetaPrev[k] - maxDelta);
-                hi = MyMath.Min(hi, thetaPrev[k] + maxDelta);
-                theta[k] = MyMath.Clamp(theta[k], lo, hi);
+                // Rango permitido = limites articulares  ∩  [inicio - maxCambio, inicio + maxCambio]
+                float low = (minJointAngle != null) ? minJointAngle[k] : float.NegativeInfinity;
+                float high = (maxJointAngle != null) ? maxJointAngle[k] : float.PositiveInfinity;
+                low = MyMath.Max(low, anglesAtFrameStart[k] - maxAngleChange);
+                high = MyMath.Min(high, anglesAtFrameStart[k] + maxAngleChange);
+                angles[k] = MyMath.Clamp(angles[k], low, high);
             }
 
-            // ---- Extensio ----
-            if (optimizeExtension)
+            // ---- Telescopio ----
+            if (useTelescope)
             {
-                float step = ComputeStep(gradExt, ref mExt, ref vExt, extensionLearningRate);
-                float s = chain.extension - step;
-
-                float lo = MyMath.Max(minExtension, extPrev - maxExtDelta);
-                float hi = MyMath.Min(maxExtension, extPrev + maxExtDelta);
-                chain.extension = MyMath.Clamp(s, lo, hi);
+                float step = AdamStep(extensionGradient, ref extensionFirstMoment, ref extensionSecondMoment, extensionLearningRate);
+                float low = MyMath.Max(minExtension, extensionAtFrameStart - maxExtensionChange);
+                float high = MyMath.Min(maxExtension, extensionAtFrameStart + maxExtensionChange);
+                chain.telescopeFactor = MyMath.Clamp(chain.telescopeFactor - step, low, high);
             }
         }
 
-        LastIterations = it;
-        LastCost = Cost(theta, target);
-        LastDistance = MyVector3.Distance(chain.EndEffector(theta), target);
-        return LastDistance;
+        LastIterationCount = iteration;
+        LastCost = ComputeCost(angles, target);
+        LastTipDistance = MyVector3.Distance(chain.ComputeTipPosition(angles), target);
+        return LastTipDistance;
     }
 
-    // Direccio de l'ultim segment (amb les posicions calculades per l'ultima FK).
-    private MyVector3 TipDir()
+    // Paso de Adam para un parametro: avanza en contra del gradiente con un tamano
+    // de paso que se adapta a lo grande que suele ser ese gradiente.
+    private float AdamStep(float gradient, ref float firstMoment, ref float secondMoment, float rate)
     {
-        int N = chain.segmentCount;
-        return (positions[N] - positions[N - 1]).Normalized();
+        firstMoment = adamBeta1 * firstMoment + (1.0f - adamBeta1) * gradient;
+        secondMoment = adamBeta2 * secondMoment + (1.0f - adamBeta2) * gradient * gradient;
+        float firstCorrected = firstMoment / (1.0f - MyMath.Pow(adamBeta1, adamStepCount));
+        float secondCorrected = secondMoment / (1.0f - MyMath.Pow(adamBeta2, adamStepCount));
+        return rate * firstCorrected / (MyMath.Sqrt(secondCorrected) + adamEpsilon);
     }
 
-    // Ultim punt de la cadena que te en compte el terme de terra.
-    private int LastFloorPoint() { return floorIgnoresTip ? chain.segmentCount - 1 : chain.segmentCount; }
-
-    // Pas d'un parametre: gradient simple o Adam (amb els seus moments m, v).
-    private float ComputeStep(float g, ref float mk, ref float vk, float lr)
+    // Direccion del ultimo segmento (con las posiciones de la ultima FK)
+    private MyVector3 CurrentTipDirection()
     {
-        if (method == Method.GradientDescent) return lr * g;
-
-        mk = beta1 * mk + (1.0f - beta1) * g;
-        vk = beta2 * vk + (1.0f - beta2) * g * g;
-        float mHat = mk / (1.0f - MyMath.Pow(beta1, t));
-        float vHat = vk / (1.0f - MyMath.Pow(beta2, t));
-        return lr * mHat / (MyMath.Sqrt(vHat) + epsilon);
+        int last = chain.segmentCount;
+        return (jointPositions[last] - jointPositions[last - 1]).Normalized();
     }
 
-    public float Cost(float[] theta, MyVector3 target)
+    // Ultima articulacion que no puede atravesar el suelo
+    private int LastJointCheckedAgainstFloor()
     {
-        chain.ComputeFK(theta, positions);
+        return tipCanTouchFloor ? chain.segmentCount - 1 : chain.segmentCount;
+    }
 
-        MyVector3 e = positions[chain.segmentCount] - target;
-        float c = MyVector3.Dot(e, e);
+    // Valor del coste (la funcion que se minimiza). Se usa para informar (LastCost).
+    public float ComputeCost(float[] angles, MyVector3 target)
+    {
+        chain.ComputeForwardKinematics(angles, jointPositions);
 
-        for (int k = 0; k < n; k++)
+        MyVector3 tipError = jointPositions[chain.segmentCount] - target;
+        float cost = MyVector3.Dot(tipError, tipError);
+
+        for (int k = 0; k < angleCount; k++)
         {
-            float d = theta[k] - thetaPrev[k];
-            c += smoothWeight * d * d + restWeight * theta[k] * theta[k];
+            float change = angles[k] - anglesAtFrameStart[k];
+            cost += smoothnessWeight * change * change + restPoseWeight * angles[k] * angles[k];
         }
 
-        if (optimizeExtension)
+        if (useTelescope)
         {
-            float ds = chain.extension - 1.0f;
-            c += extensionWeight * ds * ds;
+            float stretch = chain.telescopeFactor - 1.0f;
+            cost += extensionWeight * stretch * stretch;
         }
 
-        if (useTipDirection)
+        if (useTipOrientation)
         {
-            MyVector3 dd = TipDir() - tipDirection;
-            c += tipDirectionWeight * MyVector3.Dot(dd, dd);
+            MyVector3 directionError = CurrentTipDirection() - desiredTipDirection;
+            cost += tipOrientationWeight * MyVector3.Dot(directionError, directionError);
         }
 
         if (useFloor)
         {
-            for (int j = 1; j <= LastFloorPoint(); j++)
+            for (int j = 1; j <= LastJointCheckedAgainstFloor(); j++)
             {
-                float pen = floorY + floorMargin - positions[j].y;
-                if (pen > 0.0f) c += floorWeight * pen * pen;
+                float penetration = floorHeight + floorMargin - jointPositions[j].y;
+                if (penetration > 0.0f) cost += floorWeight * penetration * penetration;
             }
         }
-        return c;
+        return cost;
     }
 
-    public void AnalyticGradient(float[] theta, MyVector3 target, float[] outGrad, out float outGradExt)
+    // Gradiente analitico del coste (una sola FK por iteracion).
+    // Rellena angleGradient y extensionGradient.
+    private void ComputeGradient(float[] angles, MyVector3 target)
     {
-        chain.ComputeFK(theta, positions, null, axes);
+        chain.ComputeForwardKinematics(angles, jointPositions, null, rotationAxes);
 
-        int N = chain.segmentCount;
-        MyVector3 basePos = positions[0];
-        MyVector3 end = positions[N];
-        MyVector3 e = end - target;
-        MyVector3 d = TipDir();
-        MyVector3 dErr = d - tipDirection;
+        int last = chain.segmentCount;
+        MyVector3 basePosition = jointPositions[0];
+        MyVector3 tip = jointPositions[last];
+        MyVector3 tipError = tip - target;
+        MyVector3 tipDirection = CurrentTipDirection();
+        MyVector3 directionError = tipDirection - desiredTipDirection;
 
-        for (int k = 0; k < n; k++)
+        for (int k = 0; k < angleCount; k++)
         {
             int joint = k / 2;
-            MyVector3 pivot = positions[joint];
+            MyVector3 pivot = jointPositions[joint];
+            MyVector3 axis = rotationAxes[k];
 
-            // Terme d'objectiu: 2 e . (eix x (punta - pivot))
-            MyVector3 J = MyVector3.Cross(axes[k], end - pivot);
-            float g = 2.0f * MyVector3.Dot(e, J);
+            // Objetivo: 2 * error . (eje x (punta - pivote))
+            float gradient = 2.0f * MyVector3.Dot(tipError, MyVector3.Cross(axis, tip - pivot));
 
-            // Suavitat i postura
-            g += 2.0f * smoothWeight * (theta[k] - thetaPrev[k]);
-            g += 2.0f * restWeight * theta[k];
+            // Suavidad y pose de reposo
+            gradient += 2.0f * smoothnessWeight * (angles[k] - anglesAtFrameStart[k]);
+            gradient += 2.0f * restPoseWeight * angles[k];
 
-            // Orientacio: d d / d theta_k = eix_k x d
-            if (useTipDirection)
-                g += 2.0f * tipDirectionWeight * MyVector3.Dot(dErr, MyVector3.Cross(axes[k], d));
+            // Orientacion de la punta
+            if (useTipOrientation)
+                gradient += 2.0f * tipOrientationWeight * MyVector3.Dot(directionError, MyVector3.Cross(axis, tipDirection));
 
-            // Terra: cada punt p_j que hi ha despres d'aquesta articulacio
+            // Suelo: cada articulacion que cuelga de esta
             if (useFloor)
             {
-                for (int j = joint + 1; j <= LastFloorPoint(); j++)
+                for (int j = joint + 1; j <= LastJointCheckedAgainstFloor(); j++)
                 {
-                    float pen = floorY + floorMargin - positions[j].y;
-                    if (pen > 0.0f)
+                    float penetration = floorHeight + floorMargin - jointPositions[j].y;
+                    if (penetration > 0.0f)
                     {
-                        MyVector3 dp = MyVector3.Cross(axes[k], positions[j] - pivot);
-                        g += floorWeight * 2.0f * pen * (-dp.y);
+                        MyVector3 jointVelocity = MyVector3.Cross(axis, jointPositions[j] - pivot);
+                        gradient += floorWeight * 2.0f * penetration * (-jointVelocity.y);
                     }
                 }
             }
 
-            outGrad[k] = g;
+            angleGradient[k] = gradient;
         }
 
-        // Extensio: d p_j / d s = (p_j - base) / s
-        outGradExt = 0.0f;
-        if (optimizeExtension)
+        // Telescopio: d p_j / d s = (p_j - base) / s
+        extensionGradient = 0.0f;
+        if (useTelescope)
         {
-            float s = chain.extension;
-            outGradExt = 2.0f * MyVector3.Dot(e, (end - basePos) / s);
-            outGradExt += 2.0f * extensionWeight * (s - 1.0f);
+            float s = chain.telescopeFactor;
+            extensionGradient = 2.0f * MyVector3.Dot(tipError, (tip - basePosition) / s);
+            extensionGradient += 2.0f * extensionWeight * (s - 1.0f);
 
             if (useFloor)
             {
-                for (int j = 1; j <= LastFloorPoint(); j++)
+                for (int j = 1; j <= LastJointCheckedAgainstFloor(); j++)
                 {
-                    float pen = floorY + floorMargin - positions[j].y;
-                    if (pen > 0.0f) outGradExt += floorWeight * 2.0f * pen * (-(positions[j].y - basePos.y) / s);
+                    float penetration = floorHeight + floorMargin - jointPositions[j].y;
+                    if (penetration > 0.0f)
+                        extensionGradient += floorWeight * 2.0f * penetration * (-(jointPositions[j].y - basePosition.y) / s);
                 }
             }
         }
-    }
-
-
-    public void NumericGradient(float[] theta, MyVector3 target, float[] outGrad, out float outGradExt)
-    {
-        for (int k = 0; k < n; k++)
-        {
-            System.Array.Copy(theta, scratchA, n);
-            System.Array.Copy(theta, scratchB, n);
-            scratchA[k] += numericStep;
-            scratchB[k] -= numericStep;
-            outGrad[k] = (Cost(scratchA, target) - Cost(scratchB, target)) / (2.0f * numericStep);
-        }
-
-        outGradExt = 0.0f;
-        if (optimizeExtension)
-        {
-            float s = chain.extension;
-            chain.extension = s + numericStep;
-            float cPlus = Cost(theta, target);
-            chain.extension = s - numericStep;
-            float cMinus = Cost(theta, target);
-            chain.extension = s;
-            outGradExt = (cPlus - cMinus) / (2.0f * numericStep);
-        }
-    }
-
-    // Comparacio analitic vs numeric. Retorna l'error maxim (angles i extensio).
-    public float CompareGradients(float[] theta, MyVector3 target)
-    {
-        System.Array.Copy(theta, thetaPrev, n);
-        float[] a = new float[n];
-        float[] b = new float[n];
-        float aExt, bExt;
-        AnalyticGradient(theta, target, a, out aExt);
-        NumericGradient(theta, target, b, out bExt);
-        float maxErr = MyMath.Abs(aExt - bExt);
-        for (int k = 0; k < n; k++) maxErr = MyMath.Max(maxErr, MyMath.Abs(a[k] - b[k]));
-        return maxErr;
     }
 }

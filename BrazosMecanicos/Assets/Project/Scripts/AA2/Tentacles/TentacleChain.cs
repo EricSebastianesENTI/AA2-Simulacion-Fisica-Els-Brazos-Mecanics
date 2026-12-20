@@ -5,122 +5,96 @@ public class TentacleChain
     public MyVector3 basePosition = MyVector3.Zero;
     public MyQuaternion baseRotation = MyQuaternion.IdentityQuaternion();
 
-    // Longitud de REPOS de cada segment.
-    public float[] lengths;
+    // Longitud de cada segmento en reposo
+    public readonly float[] restSegmentLengths;
 
-    // Factor telescopico: todos los segmentos miden lengths[i] * extension.
-    // 1 = reposo, > 1 = estirado, < 1 = retrae. Lo puede optimizar GradientIKSolver.
-    public float extension = 1.0f;
+    // Rotacion de reposo de cada segmento respecto del anterior
+    public readonly MyQuaternion[] segmentRestRotations;
 
-    // Rotacion de REPOSO de cada segmento respecto del anterior (null = todas identidad).
-    // Con theta = 0 la cadena adopta esta pose; los angulos se miden a partir de ella.
-    public MyQuaternion[] restRotations;
+    // Factor telescopico: cada segmento mide restSegmentLengths[i] * telescopeFactor.
+    // 1 = reposo, > 1 = estirado, < 1 = recogido. Lo ajusta GradientIKSolver.
+    public float telescopeFactor = 1.0f;
 
-    // Buffers internos para no reservar memoria en cada llamada.
-    private readonly MyVector3[] scratchPositions;
-    private readonly MyVector3[] scratchAxes;
+    private readonly MyVector3[] tipScratch;   // para ComputeTipPosition (sin reservar memoria)
 
-    public TentacleChain(int segmentCount, float segmentLength)
+    private TentacleChain(int segmentCount)
     {
         this.segmentCount = segmentCount;
-
-        lengths = new float[segmentCount];
-        for (int i = 0; i < segmentCount; i++) lengths[i] = segmentLength;
-
-        scratchPositions = new MyVector3[segmentCount + 1];
-        scratchAxes = new MyVector3[2 * segmentCount];
+        restSegmentLengths = new float[segmentCount];
+        segmentRestRotations = new MyQuaternion[segmentCount];
+        tipScratch = new MyVector3[segmentCount + 1];
     }
 
     public static TentacleChain FromPoints(MyVector3[] points, MyQuaternion baseRotation)
     {
-        int n = points.Length - 1;
-        TentacleChain chain = new TentacleChain(n, 1.0f);
+        TentacleChain chain = new TentacleChain(points.Length - 1);
         chain.basePosition = points[0];
         chain.baseRotation = baseRotation;
-        chain.restRotations = new MyQuaternion[n];
 
-        MyQuaternion Rprev = baseRotation;
-        for (int i = 0; i < n; i++)
+        MyQuaternion previousRotation = baseRotation;
+        for (int i = 0; i < chain.segmentCount; i++)
         {
-            MyVector3 seg = points[i + 1] - points[i];
-            chain.lengths[i] = seg.Magnitude();
+            MyVector3 segment = points[i + 1] - points[i];
+            chain.restSegmentLengths[i] = segment.Magnitude();
 
-            MyVector3 currentDir = Rprev * MyVector3.Up;
-            MyQuaternion Ri = MyQuaternion.NormalizeSafe(MyQuaternion.FromToRotation(currentDir, seg) * Rprev);
-            chain.restRotations[i] = MyQuaternion.NormalizeSafe(MyQuaternion.Inverse(Rprev) * Ri);
-            Rprev = Ri;
+            MyVector3 previousDirection = previousRotation * MyVector3.Up;
+            MyQuaternion segmentRotation = MyQuaternion.NormalizeSafe(
+                MyQuaternion.FromToRotation(previousDirection, segment) * previousRotation);
+
+            chain.segmentRestRotations[i] = MyQuaternion.NormalizeSafe(
+                MyQuaternion.Inverse(previousRotation) * segmentRotation);
+            previousRotation = segmentRotation;
         }
         return chain;
     }
 
-    // Nombre de parametros (angles) de la cadena: 2 por articulacion.
-    public int ParameterCount { get { return 2 * segmentCount; } }
+    // Numero de angulos de la cadena: 2 por articulacion
+    public int AngleCount { get { return 2 * segmentCount; } }
 
-    public float[] CreateParameters() { return new float[ParameterCount]; }
+    public float[] CreateAngleArray() { return new float[AngleCount]; }
 
-    // Longitud total de repos (sin extension).
-    public float RestLength()
+    public float TotalRestLength()
     {
         float sum = 0.0f;
-        for (int i = 0; i < segmentCount; i++) sum += lengths[i];
+        for (int i = 0; i < segmentCount; i++) sum += restSegmentLengths[i];
         return sum;
     }
 
-    // Longitud total actual (con la extensión aplicada).
-    public float TotalLength() { return RestLength() * extension; }
-
-    // Longitud actual del segment i.
-    public float SegmentLength(int i) { return lengths[i] * extension; }
-
-
-    public void ComputeFK(float[] theta,
-                          MyVector3[] outPositions,
-                          MyQuaternion[] outRotations = null,
-                          MyVector3[] outAxes = null)
+    public void ComputeForwardKinematics(float[] angles,
+                                         MyVector3[] outJointPositions,
+                                         MyQuaternion[] outSegmentRotations = null,
+                                         MyVector3[] outRotationAxes = null)
     {
-        MyQuaternion R = baseRotation;
-        MyVector3 p = basePosition;
-        outPositions[0] = p;
+        MyQuaternion rotation = baseRotation;
+        MyVector3 position = basePosition;
+        outJointPositions[0] = position;
 
         for (int i = 0; i < segmentCount; i++)
         {
-            // Pose de reposo del segmento (los ejes de flexion se miden desde ella)
-            if (restRotations != null) R = R * restRotations[i];
+            rotation = rotation * segmentRestRotations[i];
 
-            MyQuaternion qX = MyQuaternion.AngleAxis(theta[2 * i], MyVector3.Right);
-            MyQuaternion qZ = MyQuaternion.AngleAxis(theta[2 * i + 1], MyVector3.Forward);
+            MyQuaternion bendX = MyQuaternion.AngleAxis(angles[2 * i], MyVector3.Right);
+            MyQuaternion bendZ = MyQuaternion.AngleAxis(angles[2 * i + 1], MyVector3.Forward);
 
-            if (outAxes != null)
+            if (outRotationAxes != null)
             {
-                outAxes[2 * i] = R * MyVector3.Right;
-                outAxes[2 * i + 1] = (R * qX) * MyVector3.Forward;
+                outRotationAxes[2 * i] = rotation * MyVector3.Right;
+                outRotationAxes[2 * i + 1] = (rotation * bendX) * MyVector3.Forward;
             }
 
-            // Normalizamos para evitar que el error numerico  se acumule a lo largo de la cadena.
-            R = MyQuaternion.NormalizeSafe(R * qX * qZ);
-            if (outRotations != null) outRotations[i] = R;
+            // Normalizamos para que el error numerico no se acumule a lo largo de la cadena
+            rotation = MyQuaternion.NormalizeSafe(rotation * bendX * bendZ);
+            if (outSegmentRotations != null) outSegmentRotations[i] = rotation;
 
-            p = p + R * (MyVector3.Up * (lengths[i] * extension));
-            outPositions[i + 1] = p;
+            position = position + rotation * (MyVector3.Up * (restSegmentLengths[i] * telescopeFactor));
+            outJointPositions[i + 1] = position;
         }
     }
 
-    // Posicion de la punta (efector final). Es la funcion que avaluara el coste.
-    public MyVector3 EndEffector(float[] theta)
+    // Posicion de la punta (efector final) para unos angulos dados.
+    public MyVector3 ComputeTipPosition(float[] angles)
     {
-        ComputeFK(theta, scratchPositions);
-        return scratchPositions[segmentCount];
-    }
-
-    public void EndEffectorJacobian(float[] theta, MyVector3[] outColumns)
-    {
-        ComputeFK(theta, scratchPositions, null, scratchAxes);
-        MyVector3 end = scratchPositions[segmentCount];
-
-        for (int k = 0; k < ParameterCount; k++)
-        {
-            MyVector3 pivot = scratchPositions[k / 2];
-            outColumns[k] = MyVector3.Cross(scratchAxes[k], end - pivot);
-        }
+        ComputeForwardKinematics(angles, tipScratch);
+        return tipScratch[segmentCount];
     }
 }

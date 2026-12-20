@@ -3,80 +3,81 @@ using UnityEngine.InputSystem;
 
 public static class PlayerInput
 {
-    public static MyVector2 Move()
+    // x = A/D (izquierda/derecha), y = W/S (delante/detras). Tambien flechas.
+    public static MyVector2 GetMoveInput()
     {
-        Keyboard k = Keyboard.current;
-        if (k == null)
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
         {
             return MyVector2.Zero;
         }
 
-        float y;
-        if (k.wKey.isPressed || k.upArrowKey.isPressed)
+        float forward;
+        if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
         {
-            y = 1.0f;
+            forward = 1.0f;
         }
-        else if (k.sKey.isPressed || k.downArrowKey.isPressed)
+        else if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
         {
-            y = -1.0f;
+            forward = -1.0f;
         }
         else
         {
-            y = 0.0f;
+            forward = 0.0f;
         }
 
-        float x;
-        if (k.dKey.isPressed || k.rightArrowKey.isPressed)
+        float sideways;
+        if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
         {
-            x = 1.0f;
+            sideways = 1.0f;
         }
-        else if (k.aKey.isPressed || k.leftArrowKey.isPressed)
+        else if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
         {
-            x = -1.0f;
+            sideways = -1.0f;
         }
         else
         {
-            x = 0.0f;
+            sideways = 0.0f;
         }
 
-        MyVector2 v = new MyVector2(x, y);
-        float m = v.Magnitude();
-        if (m > 1.0f)
+        MyVector2 input = new MyVector2(sideways, forward);
+        float length = input.Magnitude();
+        if (length > 1.0f)
         {
-            return v / m;      // en diagonal no va mas rapido
+            return input / length;      // en diagonal no va mas rapido
         }
         else
         {
-            return v;
+            return input;
         }
     }
 
-    public static bool Run()
+    public static bool IsRunHeld()
     {
-        Keyboard k = Keyboard.current;
-        if (k == null)
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
         {
             return false;
         }
         else
         {
-            return k.leftShiftKey.isPressed;
+            return keyboard.leftShiftKey.isPressed;
         }
     }
 
-    // Q / E: girar sobre si mismo
-    public static float Turn()
+    // E = +1 (derecha), Q = -1 (izquierda)
+    public static float GetTurnInput()
     {
-        Keyboard k = Keyboard.current;
-        if (k == null)
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
         {
             return 0.0f;
         }
-        else if (k.eKey.isPressed)
+        else if (keyboard.eKey.isPressed)
         {
             return 1.0f;
         }
-        else if (k.qKey.isPressed)
+        else if (keyboard.qKey.isPressed)
         {
             return -1.0f;
         }
@@ -86,8 +87,8 @@ public static class PlayerInput
         }
     }
 
-    // Movimiento del raton en pixeles este frame
-    public static MyVector2 MouseDelta()
+    // Movimiento del raton este frame, en pixeles
+    public static MyVector2 GetMouseDelta()
     {
         Mouse mouse = Mouse.current;
         if (mouse == null)
@@ -96,12 +97,12 @@ public static class PlayerInput
         }
         else
         {
-            Vector2 d = mouse.delta.ReadValue();
-            return new MyVector2(d.x, d.y);
+            Vector2 delta = mouse.delta.ReadValue();
+            return new MyVector2(delta.x, delta.y);
         }
     }
 
-    public static bool RightMouse()
+    public static bool IsRightMouseHeld()
     {
         Mouse mouse = Mouse.current;
         if (mouse == null)
@@ -114,8 +115,8 @@ public static class PlayerInput
         }
     }
 
-    // Rueda: +1 / -1 por "click" aprox.
-    public static float Scroll()
+    // Clicks de rueda este frame (+ hacia delante, - hacia atras)
+    public static float GetScrollClicks()
     {
         Mouse mouse = Mouse.current;
         if (mouse == null)
@@ -123,14 +124,14 @@ public static class PlayerInput
             return 0.0f;
         }
 
-        float s = mouse.scroll.ReadValue().y;
-        if (MyMath.Abs(s) > 10.0f)
+        float scrollValue = mouse.scroll.ReadValue().y;
+        if (MyMath.Abs(scrollValue) > 10.0f)
         {
-            return s / 120.0f;
+            return scrollValue / 120.0f;    // Windows da 120 por click
         }
         else
         {
-            return s;
+            return scrollValue;
         }
     }
 }

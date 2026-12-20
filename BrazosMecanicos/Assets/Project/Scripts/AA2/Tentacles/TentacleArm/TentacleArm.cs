@@ -24,8 +24,8 @@ public class TentacleArm : MonoBehaviour
     public MyVector3 TipPosition { get { EnsureInit(); return positions[chain.segmentCount]; } }
     public MyQuaternion TipRotation { get { EnsureInit(); return rotations[chain.segmentCount - 1]; } }
     public MyVector3 TipDirection { get { return TipRotation * MyVector3.Up; } }
-    public float Extension { get { EnsureInit(); return chain.extension; } }
-    public float LastDistance { get { return solver != null ? solver.LastDistance : 0.0f; } }
+    public float Extension { get { EnsureInit(); return chain.telescopeFactor; } }
+    public float LastDistance { get { return solver != null ? solver.LastTipDistance : 0.0f; } }
     public MyVector3[] Positions { get { EnsureInit(); return positions; } }
 
     // Rotacion de la punta con theta = 0 (pose de reposo) y la base actual.
@@ -36,7 +36,7 @@ public class TentacleArm : MonoBehaviour
         {
             EnsureInit();
             UpdateBase();
-            chain.ComputeFK(zeroTheta, scratchPositions, restRotations);
+            chain.ComputeForwardKinematics(zeroTheta, scratchPositions, restRotations);
             return restRotations[chain.segmentCount - 1];
         }
     }
@@ -48,10 +48,10 @@ public class TentacleArm : MonoBehaviour
         {
             EnsureInit();
             UpdateBase();
-            float ext = chain.extension;
-            chain.extension = 1.0f;
-            chain.ComputeFK(zeroTheta, scratchPositions);
-            chain.extension = ext;
+            float ext = chain.telescopeFactor;
+            chain.telescopeFactor = 1.0f;
+            chain.ComputeForwardKinematics(zeroTheta, scratchPositions);
+            chain.telescopeFactor = ext;
             return scratchPositions[chain.segmentCount];
         }
     }
@@ -62,7 +62,7 @@ public class TentacleArm : MonoBehaviour
         get
         {
             EnsureInit();
-            return chain.RestLength() * (settings.useTelescope ? settings.maxExtension : 1.0f);
+            return chain.TotalRestLength() * (settings.useTelescope ? settings.maxExtension : 1.0f);
         }
     }
 
@@ -81,7 +81,7 @@ public class TentacleArm : MonoBehaviour
     private MyVector3[] scratchPositions;
     private MyQuaternion[] restRotations;
     private MyVector3 baseOffset = MyVector3.Zero;   // primer hueso respecto de este nodo (ejes del nodo)
-    private float lastMaxBend = -1.0f;
+    private float lastMaxJointAngleDeg = -1.0f;
     private int lastStepFrame = -1;
     private bool hasTipDirectionGoal = false;
     private MyVector3 tipDirectionGoal = MyVector3.Up;
@@ -116,15 +116,15 @@ public class TentacleArm : MonoBehaviour
         InitFromModel();
 
         solver = new GradientIKSolver(chain);
-        theta = chain.CreateParameters();
-        zeroTheta = chain.CreateParameters();
+        theta = chain.CreateAngleArray();
+        zeroTheta = chain.CreateAngleArray();
         positions = new MyVector3[chain.segmentCount + 1];
         rotations = new MyQuaternion[chain.segmentCount];
         scratchPositions = new MyVector3[chain.segmentCount + 1];
         restRotations = new MyQuaternion[chain.segmentCount];
 
         UpdateBase();
-        chain.ComputeFK(theta, positions, rotations);
+        chain.ComputeForwardKinematics(theta, positions, rotations);
     }
 
     void InitFromModel()
@@ -172,12 +172,12 @@ public class TentacleArm : MonoBehaviour
         if (chain == null) return;
 
         UpdateBase();
-        settings.ApplyTo(solver, chain, ref lastMaxBend);
-        solver.useTipDirection = hasTipDirectionGoal;
-        solver.tipDirection = tipDirectionGoal;
+        settings.ApplyTo(solver, chain, ref lastMaxJointAngleDeg);
+        solver.useTipOrientation = hasTipDirectionGoal;
+        solver.desiredTipDirection = tipDirectionGoal;
 
         solver.Solve(theta, goal, dt);
-        chain.ComputeFK(theta, positions, rotations);
+        chain.ComputeForwardKinematics(theta, positions, rotations);
 
         lastStepFrame = Time.frameCount;
     }
@@ -193,10 +193,10 @@ public class TentacleArm : MonoBehaviour
             Step(debugTarget.Pos(), Time.deltaTime);
 
         UpdateBase();
-        chain.ComputeFK(theta, positions, rotations);
+        chain.ComputeForwardKinematics(theta, positions, rotations);
 
-        chain.ComputeFK(zeroTheta, scratchPositions, restRotations);
-        mapping.Update(positions, rotations, restRotations, transform.Rot(), chain.extension);
+        chain.ComputeForwardKinematics(zeroTheta, scratchPositions, restRotations);
+        mapping.Update(positions, rotations, restRotations, transform.Rot(), chain.telescopeFactor);
         for (int b = 0; b < bones.Length; b++)
         {
             bones[b].SetPos(mapping.bonePositions[b]);
@@ -210,7 +210,7 @@ public class TentacleArm : MonoBehaviour
         EnsureInit();
         if (chain == null) return;
         for (int k = 0; k < theta.Length; k++) theta[k] = 0.0f;
-        chain.extension = 1.0f;
+        chain.telescopeFactor = 1.0f;
         solver.ResetOptimizer();
     }
 
@@ -219,4 +219,13 @@ public class TentacleArm : MonoBehaviour
 
     [ContextMenu("Aplicar preset: pata")]
     void PresetLeg() { role = ArmRole.Leg; settings = TentacleArmSettings.Leg(); }
+
+    void OnDrawGizmosSelected()
+    {
+        if (chain == null) return;
+        Gizmos.color = new Color(0, 1, 1, 0.15f);
+        Gizmos.DrawWireSphere(BasePosition.ToUnity(), MaxReach);
+        Gizmos.color = Color.yellow;
+        for (int i = 0; i <= chain.segmentCount; i++) Gizmos.DrawWireSphere(positions[i].ToUnity(), 0.05f);
+    }
 }

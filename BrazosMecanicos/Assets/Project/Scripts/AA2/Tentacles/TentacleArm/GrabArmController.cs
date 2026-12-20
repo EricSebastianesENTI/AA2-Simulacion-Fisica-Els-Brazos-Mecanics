@@ -123,8 +123,8 @@ public class GrabArmController : MonoBehaviour
 
         // ---------- 3) Moviment ----------
         bool holding = sm.CurrentState == GrabStateMachine.State.Hold;
-        tracker.stiffness = holding ? holdStiffness : stiffness;
-        tracker.maxSpeed = holding ? holdMaxSpeed : maxSpeed;
+        tracker.springStiffness = holding ? holdStiffness : stiffness;
+        tracker.maxProxySpeed = holding ? holdMaxSpeed : maxSpeed;
 
         // Encarar la pinca cap a l'objectiu quan l'esta perseguint o agafant
         GrabStateMachine.State st = sm.CurrentState;
@@ -138,7 +138,7 @@ public class GrabArmController : MonoBehaviour
         // a menos de grabDistance, asi que no hay salto) con un poco de prediccion.
         MyVector3 goal = tracker.Update(o.desired, arm.TipPosition, dt);
         if (st == GrabStateMachine.State.Closing || st == GrabStateMachine.State.Assist)
-            goal = o.desired + tracker.TargetVelocity * closeLookahead;
+            goal = o.desired + tracker.EstimatedTargetVelocity * closeLookahead;
         arm.Step(goal, dt);
 
         // ---------- 4) Pinca ----------
@@ -166,5 +166,12 @@ public class GrabArmController : MonoBehaviour
         sm.holdTime = holdTime;
         sm.cooldownTime = cooldownTime;
         sm.allowAssist = allowAssist;
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        if (body == null) return;
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawWireSphere(body.TransformPoint(holdPointLocal), 0.2f);
     }
 }
