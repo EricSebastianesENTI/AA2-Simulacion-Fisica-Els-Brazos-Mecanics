@@ -1,30 +1,3 @@
-// IK per gradient descendent per a un TentacleChain (C# pur, sense Unity).
-//
-// PARAMETRES QUE S'OPTIMITZEN
-//   theta[k]          angles de la cadena (2 per articulacio)
-//   chain.extension   factor telescopic s (opcional: optimizeExtension)
-//
-// FUNCIO DE COST
-//   C = |p_punta - objectiu|^2                              -> arribar a l'objectiu
-//     + smoothWeight    * sum (theta_k - theta_inici_k)^2   -> no saltar d'un frame a l'altre
-//     + restWeight      * sum theta_k^2                     -> postura natural
-//     + extensionWeight * (s - 1)^2                         -> nomes s'estira si cal
-//     + tipDirectionWeight * |d - u|^2                      -> la punta apunta en la direccio u
-//                         (d = direccio de l'ultim segment; opcional: useTipDirection)
-//     + floorWeight     * sum_j max(0, terra + marge - p_j.y)^2   -> no travessar el terra
-//                         (j = 1..N, o 1..N-1 si floorIgnoresTip: la punta d'una cama SI ha de tocar el terra)
-//
-// GRADIENT ANALITIC
-//   d p_j / d theta_k = eix_k x (p_j - pivot_k)     (si l'articulacio k es abans de j)
-//   d p_j / d s       = (p_j - base) / s            (tots els segments s'escalen igual)
-//   d d   / d theta_k = eix_k x d                   (girar l'angle k fa girar l'ultim segment)
-//
-// RESTRICCIONS (es projecten despres de CADA iteracio, no al final):
-//   - limits articulars             theta_k en [minAngle_k, maxAngle_k]
-//   - velocitat angular maxima      |theta_k - theta_inici_k| <= maxAngularSpeed * dt
-//   - extensio                      s en [minExtension, maxExtension], |ds| <= maxExtensionSpeed * dt
-// Projectar a cada iteracio deixa que les iteracions seguents compensin amb els altres
-// angles quan un d'ells topa amb el limit (descens de gradient projectat).
 public class GradientIKSolver
 {
     public enum Method { GradientDescent, Adam }
@@ -133,11 +106,6 @@ public class GradientIKSolver
         t = 0;
     }
 
-    // ------------------------------------------------------------------
-    // Fa fins a maxIterations passos de descens. Modifica theta (i chain.extension) in situ.
-    // dt: temps del frame, per als limits de velocitat (<= 0 = sense limits de velocitat).
-    // Retorna la distancia final de la punta a l'objectiu.
-    // ------------------------------------------------------------------
     public float Solve(float[] theta, MyVector3 target, float dt = 0.0f)
     {
         System.Array.Copy(theta, thetaPrev, n);
@@ -211,9 +179,6 @@ public class GradientIKSolver
         return lr * mHat / (MyMath.Sqrt(vHat) + epsilon);
     }
 
-    // ------------------------------------------------------------------
-    // Cost (fa servir thetaPrev de la crida actual a Solve i chain.extension).
-    // ------------------------------------------------------------------
     public float Cost(float[] theta, MyVector3 target)
     {
         chain.ComputeFK(theta, positions);
@@ -250,9 +215,6 @@ public class GradientIKSolver
         return c;
     }
 
-    // ------------------------------------------------------------------
-    // Gradient analitic amb el jacobia (una sola FK per iteracio).
-    // ------------------------------------------------------------------
     public void AnalyticGradient(float[] theta, MyVector3 target, float[] outGrad, out float outGradExt)
     {
         chain.ComputeFK(theta, positions, null, axes);
@@ -317,9 +279,7 @@ public class GradientIKSolver
         }
     }
 
-    // ------------------------------------------------------------------
-    // Gradient numeric (diferencies centrals) per comparar / validar.
-    // ------------------------------------------------------------------
+
     public void NumericGradient(float[] theta, MyVector3 target, float[] outGrad, out float outGradExt)
     {
         for (int k = 0; k < n; k++)
