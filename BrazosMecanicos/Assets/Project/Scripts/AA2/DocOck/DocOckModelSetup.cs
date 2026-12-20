@@ -14,7 +14,10 @@ using UnityEngine;
 //  4) Anade a cada brazo: TentacleArm (modo huesos) + ModelGripper, y a las pinzas
 //     GrabArmController.
 //
-// Cada frame: mantiene los pies de las patas en su sitio (hasta que hagamos el paso 8).
+// Tambien desactiva la camara que trae el FBX (de Blender), que taparia a la Main Camera.
+//
+// Cada frame: si NO hay DocOckController, mantiene los pies de las patas en su sitio.
+// (Con DocOckController, las patas caminan.)
 public class DocOckModelSetup : MonoBehaviour
 {
     [Header("Brazos (vacio = deteccion automatica)")]
@@ -49,6 +52,14 @@ public class DocOckModelSetup : MonoBehaviour
 
     void Start()
     {
+        // El FBX trae la camara de la escena de Blender ("Camera"). Unity la importa dentro
+        // del modelo y puede tapar a la Main Camera: la desactivamos.
+        foreach (Camera c in GetComponentsInChildren<Camera>())
+        {
+            c.enabled = false;
+            Debug.Log("DocOckModelSetup: desactivada la camara '" + c.name + "' que venia dentro del modelo.");
+        }
+
         if (autoFloor) floorY = transform.position.y;
         if (target == null) target = FindFirstObjectByType<Grabbable>();
 
@@ -193,7 +204,8 @@ public class DocOckModelSetup : MonoBehaviour
 
     void Update()
     {
-        if (!plantFeet || LegArms == null) return;
+        // Si hay DocOckController, las patas las mueve el (andando)
+        if (!plantFeet || LegArms == null || GetComponent<DocOckController>() != null) return;
         float dt = Time.deltaTime;
         for (int i = 0; i < LegArms.Count; i++) LegArms[i].Step(footholds[i], dt);
     }
