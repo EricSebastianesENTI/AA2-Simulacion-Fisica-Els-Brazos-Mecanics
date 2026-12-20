@@ -1,15 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// La pinza del MODELO 3D (nodo "pince ..." con 3 dedos de huesos).
-//
-// 1) En el modelo la pinza NO es hija de la punta del brazo (cuelga de la raiz), asi que
-//    al importarlo se quedaria flotando. Este componente la pega a la punta cada frame,
-//    manteniendo la posicion/orientacion relativa que tiene en el modelo.
-// 2) Cierra los 3 dedos reales (ModelFingerRig: SLERP + Hinge2d + contacto).
-//
-// Va en el mismo GameObject que el TentacleArm del brazo. Se ejecuta despues de los
-// brazos (que escriben los huesos en LateUpdate) y antes que Grabbable.
 [DefaultExecutionOrder(100)]
 [RequireComponent(typeof(TentacleArm))]
 public class ModelGripper : MonoBehaviour, IGripper
@@ -95,7 +86,6 @@ public class ModelGripper : MonoBehaviour, IGripper
         initialized = true;
     }
 
-    // Busca "Armature..." dentro de la pinza; su primer hijo es la raiz del dedo.
     static Transform[] FindFingerRoots(Transform root)
     {
         List<Transform> found = new List<Transform>();
@@ -129,7 +119,7 @@ public class ModelGripper : MonoBehaviour, IGripper
         pince.SetPos(pincePos);
         pince.SetRot(pinceRot);
 
-        // 2) Dedos (solo se escriben las rotaciones: las posiciones las arrastra la jerarquia)
+        // 2) Dedos
         if (rig == null) return;
         ApplySettings();
         rig.Update(pincePos, pinceRot, Time.deltaTime);

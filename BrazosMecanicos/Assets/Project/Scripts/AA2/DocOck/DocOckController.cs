@@ -1,23 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Controlador del Dr. Octopus para moverlo tu por la escena.
 //   WASD / flechas : moverse (relativo a la camara)
 //   Shift          : correr
 //   Q / E          : girar sobre si mismo
-//
-// Ponlo en la RAIZ del modelo, junto a DocOckModelSetup.
-//
-// Cada frame:
-//  1) Velocidad deseada segun las teclas y la camara; se acelera / frena suavemente.
-//  2) El cuerpo gira hacia donde se mueve (velocidad de giro limitada).
-//  3) Al moverse, los tentaculos-pata lo LEVANTAN un poco (hoverHeight): asi sus pies
-//     humanos no arrastran por el suelo. Mientras una pata da un paso, el cuerpo sube un
-//     poco (bob), como si se impulsara.
-//  4) Patas (LegStepper): cada pie se queda clavado hasta que se aleja de su "casa";
-//     entonces da un paso en arco hacia donde ESTARA su casa (prediccion con avance y giro).
-//     Una pata no despega hasta que la otra lleva la mitad de su paso.
-//  5) La IK de cada pata lleva su punta al pie (TentacleArm.Step).
+
 [DefaultExecutionOrder(-50)]   // antes que los controladores de las pinzas
 [RequireComponent(typeof(DocOckModelSetup))]
 public class DocOckController : MonoBehaviour
@@ -242,17 +229,5 @@ public class DocOckController : MonoBehaviour
         GUI.Label(new Rect(10, Screen.height - 30, 700, 22),
                   "Velocidad: " + Speed.ToString("F1") + " m/s   Pasos: " +
                   (steppers.Count > 0 ? steppers[0].StepCount + " + " + (steppers.Count > 1 ? steppers[1].StepCount : 0) : "-"));
-    }
-
-    void OnDrawGizmos()
-    {
-        if (!ready) return;
-        for (int i = 0; i < steppers.Count; i++)
-        {
-            Gizmos.color = steppers[i].IsStepping ? Color.yellow : Color.green;
-            Gizmos.DrawWireSphere(steppers[i].FootPosition.ToUnity(), 0.12f);
-            Gizmos.color = new Color(0, 1, 0, 0.3f);
-            Gizmos.DrawWireSphere(HomeWorld(i, body.Rot(), body.Pos()).ToUnity(), 0.08f);
-        }
     }
 }

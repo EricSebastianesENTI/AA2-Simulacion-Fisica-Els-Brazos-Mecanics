@@ -1,20 +1,3 @@
-// Los dedos de la pinza del MODELO 3D (C# puro). Equivalente a GripperRig, pero en vez
-// de inventar la geometria usa la de los huesos de cada dedo.
-//
-// Todo se guarda RELATIVO a la pinza (nodo "pince"): si la pinza se mueve o gira,
-// los dedos van con ella.
-//
-// CERRAR UN DEDO
-//   - Eje de la pinza (palmAxis): de la palma (media de las raices de los dedos) hacia
-//     la media de las puntas.
-//   - radial_f: hacia donde "se abre" el dedo f (perpendicular al eje).
-//   - Eje de flexion: axis_f = radial_f x palmAxis  (angulo positivo = hacia el centro).
-//   - Cada hueso doblable k gira con  q_k = SLERP(AngleAxis(open), AngleAxis(closed), c)
-//     (limitado con Hinge2d), y el giro se acumula hacia la punta como en FK1:
-//         C_k = C_{k-1} * q_k,    p_{k+1} = p_k + C_k * (reposo_{k+1} - reposo_k)
-//
-// CONTACTO: como en GripperRig, cada dedo avanza mientras ninguna de sus articulaciones
-// entre en la esfera del objetivo; si entraria, se para ahi.
 public class ModelFingerRig
 {
     public readonly int fingerCount;

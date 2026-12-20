@@ -1,23 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Monta el Dr. Octopus sobre el MODELO 3D. Ponlo en la RAIZ del modelo (el prefab del FBX).
-//
-// Al empezar:
-//  1) Encuentra los 4 brazos: cadenas largas de huesos que empiezan en un hueso "Bone"
-//     (en el FBX: Armature, Armature.002, .003, .004, hijos de mixamorig:Spine2).
-//     Los 2 cuyas puntas quedan mas abajo son PATAS; los otros 2, PINZAS.
-//     (O arrastralos tu a las listas si prefieres elegirlos a mano.)
-//  2) Encuentra las 4 pinzas ("pince ...") y asigna a cada brazo la mas cercana a su punta.
-//  3) Crea "BodyFrame": un hijo de la raiz mirando hacia delante (Z) con Y arriba,
-//     que usan los controladores como referencia del cuerpo.
-//  4) Anade a cada brazo: TentacleArm (modo huesos) + ModelGripper, y a las pinzas
-//     GrabArmController.
-//
-// Tambien desactiva la camara que trae el FBX (de Blender), que taparia a la Main Camera.
-//
-// Cada frame: si NO hay DocOckController, mantiene los pies de las patas en su sitio.
-// (Con DocOckController, las patas caminan.)
 public class DocOckModelSetup : MonoBehaviour
 {
     [Header("Brazos (vacio = deteccion automatica)")]
@@ -90,7 +73,7 @@ public class DocOckModelSetup : MonoBehaviour
         }
     }
 
-    // ---------------- Deteccion ----------------
+    // Deteccion
 
     void DetectArms()
     {
@@ -200,7 +183,7 @@ public class DocOckModelSetup : MonoBehaviour
         return arm;
     }
 
-    // ---------------- Cada frame ----------------
+    // Cada frame
 
     void Update()
     {
@@ -208,37 +191,5 @@ public class DocOckModelSetup : MonoBehaviour
         if (!plantFeet || LegArms == null || GetComponent<DocOckController>() != null) return;
         float dt = Time.deltaTime;
         for (int i = 0; i < LegArms.Count; i++) LegArms[i].Step(footholds[i], dt);
-    }
-
-    void OnGUI()
-    {
-        if (GrabArms == null) return;
-        float y = 10;
-        foreach (TentacleArm a in GrabArms)
-        {
-            GrabArmController c = a.GetComponent<GrabArmController>();
-            ModelGripper g = a.GetComponent<ModelGripper>();
-            GUI.Label(new Rect(10, y, 600, 22), a.name + "  estado: " + (c != null ? c.State.ToString() : "-") +
-                      "   dedos en contacto: " + (g != null ? g.FingersInContact : 0) + "/3   extension: " + a.Extension.ToString("F2"));
-            y += 20;
-        }
-        for (int i = 0; i < LegArms.Count; i++, y += 20)
-            GUI.Label(new Rect(10, y, 600, 22), LegArms[i].name + "  deslizamiento del pie: " +
-                      (MyVector3.Distance(LegArms[i].TipPosition, footholds[i]) * 100.0f).ToString("F1") + " cm");
-        if (target != null)
-            GUI.Label(new Rect(10, y, 600, 22), "Home Aranya: " + (target.IsHeld ? "AGARRADO por " + target.Holder.name : "libre"));
-    }
-
-    void OnDrawGizmos()
-    {
-        Gizmos.color = Color.green;
-        foreach (MyVector3 f in footholds) Gizmos.DrawWireSphere(f.ToUnity(), 0.12f);
-        if (BodyFrame != null)
-        {
-            Gizmos.color = Color.magenta;
-            Gizmos.DrawWireSphere(BodyFrame.TransformPoint(holdPointLocal), 0.2f);
-            Gizmos.color = Color.blue;
-            Gizmos.DrawLine(BodyFrame.position + Vector3.up, BodyFrame.position + Vector3.up + BodyFrame.forward);
-        }
     }
 }

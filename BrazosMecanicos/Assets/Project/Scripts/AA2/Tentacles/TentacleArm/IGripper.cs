@@ -1,6 +1,3 @@
-// Lo que GrabArmController necesita de una pinza. La implementan:
-//   - TentacleGripper : pinza procedural (cilindros), para pruebas.
-//   - ModelGripper    : la pinza del modelo 3D (nodo "pince" con 3 dedos de huesos).
 public interface IGripper
 {
     void SetOpenness(float openness);              // 1 = abierta, 0 = cerrada

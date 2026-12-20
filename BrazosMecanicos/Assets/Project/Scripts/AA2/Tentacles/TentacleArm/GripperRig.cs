@@ -1,22 +1,3 @@
-// Pinca de N dits (per defecte 3) a la punta d'un tentacle.  C# pur.
-//
-// GEOMETRIA (en l'espai local de la punta, on +Y = direccio del tentacle)
-//   - Els dits surten d'un "palmell" circular: dit i a l'angle phi_i = 2*pi*i/N,
-//       radial_i = (cos phi_i, 0, sin phi_i),   base_i = punta + R_punta * radial_i * palmRadius
-//   - Cada dit te 2 falanges que giren al voltant de l'eix  axis_i = radial_i x Up
-//     (angle positiu = el dit es tanca cap al centre).
-//
-// OBRIR / TANCAR
-//   Cada dit te un grau de tancament c en [0, 1]. La rotacio de cada falange s'obte
-//   amb SLERP entre la postura oberta i la tancada (com FK1):
-//       q1 = SLERP( AngleAxis(open, axis),  AngleAxis(closed1, axis), c )
-//       q2 = SLERP( identitat,              AngleAxis(closed2, axis), c )   (relativa a la falange 1)
-//   Els angles tancats es limiten amb Hinge2d.
-//
-// CONTACTE ("tancar-se al voltant")
-//   Amb CloseAround(centre, radi), cada dit avanca mentre ni la seva punta ni la seva
-//   articulacio mitjana entrin dins l'esfera de l'objectiu. Si entrarien, el dit s'atura:
-//   aixi cada dit s'adapta a la forma del que agafa.
 public class GripperRig
 {
     public readonly int fingerCount;

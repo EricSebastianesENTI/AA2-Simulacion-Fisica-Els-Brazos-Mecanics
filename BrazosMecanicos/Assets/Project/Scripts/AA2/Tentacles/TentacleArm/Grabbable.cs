@@ -1,20 +1,5 @@
 using UnityEngine;
 
-// Posa aquest component a l'Home Aranya (o a qualsevol cosa que es pugui agafar).
-//
-// - Els bracos el troben i l'agafen sols (GrabArmController).
-// - Mentre esta agafat (IsHeld), aquest component l'enganxa a la punta del brac cada frame.
-//   EL VOSTRE SCRIPT DE MOVIMENT HAURIA DE PARAR-SE MENTRE IsHeld:
-//
-//       Grabbable grab = GetComponent<Grabbable>();
-//       void Update() {
-//           if (grab.IsHeld) return;
-//           ... moviment normal ...
-//       }
-//
-//   (o subscriure's als events Grabbed / Released).
-// - Si te un Rigidbody, es posa kinematic mentre esta agafat.
-// - Despres de deixar-lo anar, no es pot tornar a agafar durant regrabCooldown segons.
 [DefaultExecutionOrder(200)]
 public class Grabbable : MonoBehaviour
 {
@@ -111,11 +96,5 @@ public class Grabbable : MonoBehaviour
             localOffset = MyVector3.Lerp(snapFromOffset, snapToOffset, k);
         }
         transform.SetPos(Holder.TipPosition + Holder.TipRotation * localOffset);
-    }
-
-    void OnDrawGizmosSelected()
-    {
-        Gizmos.color = new Color(1, 0.3f, 0.3f, 0.5f);
-        Gizmos.DrawWireSphere(transform.TransformPoint(gripCenterOffset), gripRadius);
     }
 }

@@ -1,17 +1,5 @@
 using UnityEngine;
 
-// Controlador d'un brac-pinca: detecta l'objectiu (Grabbable), el persegueix, l'agafa,
-// el porta davant del Dr. Octopus i, passat un temps, el deixa anar.
-//
-// Cada frame:
-//   1) calcula els punts que necessita la maquina d'estats (on agafar, repos, captura)
-//   2) GrabStateMachine decideix l'estat, el punt desitjat i que fa la pinca
-//   3) TargetTracker suavitza el punt (molla + prediccio)  ->  TentacleArm.Step (IK)
-//   4) ordres a la pinca (TentacleGripper) i al Grabbable (enganxar / deixar anar)
-//
-// COM AGAFA: la punta no va al centre de l'objectiu, sino a un punt d'aproximacio
-// separat (radi + GraspStandoff) per la banda de la base del brac, i amb la punta
-// encarada cap al centre. Aixi els dits es poden tancar al voltant.
 [RequireComponent(typeof(TentacleArm))]
 public class GrabArmController : MonoBehaviour
 {
@@ -178,12 +166,5 @@ public class GrabArmController : MonoBehaviour
         sm.holdTime = holdTime;
         sm.cooldownTime = cooldownTime;
         sm.allowAssist = allowAssist;
-    }
-
-    void OnDrawGizmosSelected()
-    {
-        if (body == null) return;
-        Gizmos.color = Color.magenta;
-        Gizmos.DrawWireSphere(body.TransformPoint(holdPointLocal), 0.2f);
     }
 }

@@ -1,34 +1,3 @@
-// Hace que TODOS los huesos de un brazo del modelo (p. ej. 52) sigan una cadena IK
-// de pocas articulaciones (p. ej. 6 segmentos).  C# puro: solo calcula; quien escribe
-// en los Transform es TentacleArm.
-//
-// IDEA
-//   El IK solo conoce N+1 puntos de control (los "huesos de calculo"). Los demas
-//   huesos se colocan sobre una curva suave que pasa por ellos.
-//
-// POSICIONES
-//   - Cada hueso b tiene un parametro u_b en [0, N]: en que segmento esta y en que
-//     proporcion de su longitud (medido sobre la pose de reposo del modelo).
-//   - Curva Catmull-Rom por los puntos de control actuales:  C(u_b)
-//     reparametrizada por LONGITUD DE ARCO dentro de cada segmento: un hueso que en
-//     reposo estaba al 30 % de la longitud de su segmento queda al 30 % de la longitud
-//     de la curva. Sin esto, al doblarse, algunos huesos se estiraban hasta un 13 %.
-//   - La pose de reposo del modelo no esta exactamente sobre la curva de reposo; esa
-//     pequena diferencia (residuo) se guarda y se vuelve a sumar, girada con el brazo:
-//         p_b = C(u_b) + D_b * residuo_b
-//     Asi, con theta = 0, cada hueso vuelve EXACTAMENTE a su sitio original.
-//
-//   - Despues se impone a cada hueso su longitud original (la curva es algo mas larga
-//     que la cuerda que usa el IK cuando el brazo se dobla mucho) y el pequeno error que
-//     queda en la punta se reparte entre todos los huesos: la punta sigue en el IK.
-//
-// ROTACIONES
-//   - Por cada segmento de control i:  D_i = R_i * inversa(R_i en reposo)   (cuanto ha girado)
-//   - Cada hueso interpola el giro de los segmentos vecinos con SLERP:  D_b
-//   - rot_b = D_b * rot_reposo_b, y una ultima correccion (FromToRotation) para que el
-//     hueso apunte exactamente al siguiente.
-//
-// Todo en coordenadas relativas a la base, asi funciona aunque el cuerpo se mueva.
 public class TentacleBoneMapping
 {
     public readonly int boneCount;
@@ -126,13 +95,6 @@ public class TentacleBoneMapping
         return p;
     }
 
-    // ------------------------------------------------------------------
-    // jointPositions : posiciones actuales de la cadena IK (N+1)
-    // segRotations   : rotaciones actuales de cada segmento (N)
-    // segRestRotations: rotaciones de cada segmento con theta = 0 y la base actual (N)
-    // baseRot        : rotacion actual de la base
-    // extension      : factor telescopico de la cadena (1 = reposo)
-    // ------------------------------------------------------------------
     public void Update(MyVector3[] jointPositions, MyQuaternion[] segRotations,
                        MyQuaternion[] segRestRotations, MyQuaternion baseRot, float extension = 1.0f)
     {

@@ -1,65 +1,45 @@
-// Maquina d'estats d'un brac-pinca.  C# pur (no sap res de Unity).
-//
-//            objectiu a l'abast                      punta a prop
-//   IDLE ───────────────────────────► TRACK ─────────────────────────► CLOSING
-//    ▲  ◄─────────────────────────────  │  ◄──────────────────────────  │
-//    │        surt de l'abast           │  s'escapa / tanca a l'aire    │ pinca tancada TOCANT-LO
-//    │                                  │                               ▼
-//    │                                  │               ┌─ ningu l'aguantava ─► HOLD ─┐
-//    │                                  │               └─ un altre l'aguanta ─► ASSIST┤
-//    │                                  │                                             │
-//    └──────────── COOLDOWN ◄───────────┴──── s'ha acabat el temps / l'han deixat ───┘
-//
-//   IDLE     : postura de repos, pinca mig tancada.
-//   TRACK    : persegueix l'objectiu, pinca oberta.
-//   CLOSING  : la pinca es tanca al voltant de l'objectiu.
-//   HOLD     : l'agafa (l'objectiu queda enganxat a la punta) i el porta al punt de captura.
-//   ASSIST   : un altre brac ja l'aguanta; aquest tambe l'agafa (per una altra banda).
-//   COOLDOWN : ha deixat anar; espera abans de tornar a perseguir.
-//
-// Histeresi: entra a TRACK si l'objectiu es a (abast - enterMargin) i en surt si
-// s'allunya a (abast + exitMargin). Aixi no parpelleja quan es just al limit.
+
 public class GrabStateMachine
 {
     public enum State { Idle, Track, Closing, Hold, Assist, Cooldown }
     public enum GripCommand { Relax, Open, Close }
 
-    // ---------------- Parametres ----------------
+    // ---------------- Parametros ----------------
     public float enterMargin = 0.3f;     // m
     public float exitMargin = 0.3f;      // m
-    public float grabDistance = 0.15f;   // m: punta -> punt d'agafada per comencar a tancar
-    public float escapeDistance = 0.8f;  // m: si s'allunya mes mentre tanquem, tornem a TRACK
+    public float grabDistance = 0.15f;   // m: punta -> punto de agarre para empezar a cerrar
+    public float escapeDistance = 0.8f;  // m: si se aleja mas mientras cerramos, volvemos a TRACK
     public float closingTimeout = 1.0f;  // s
-    public float holdTime = 4.0f;        // s (<= 0 = no el deixa anar mai)
+    public float holdTime = 4.0f;        // s (<= 0 = no lo suelta nunca)
     public float cooldownTime = 2.0f;    // s
-    public bool allowAssist = true;      // un segon brac pot agafar-lo tambe
+    public bool allowAssist = true;      // un segundo brazo puede agarrarlo también
     public int minFingersInContact = 1;  // para dar el agarre por bueno (si no, ha cerrado en el aire)
     public float retryDelay = 0.35f;     // s en TRACK tras cerrar en el aire (la pinza se reabre)
 
     private bool justFailed = false;
 
-    // ---------------- Entrades / sortides ----------------
+    // ---------------- Entradas / salidas ----------------
     public struct Input
     {
-        public MyVector3 basePosition;   // base del brac
+        public MyVector3 basePosition;   // base del brazo
         public MyVector3 tipPosition;    // punta actual
-        public float maxReach;           // abast maxim del brac
-        public MyVector3 aimPoint;       // on ha d'anar la punta per agafar-lo
-        public MyVector3 restPoint;      // on va la punta en repos
-        public MyVector3 holdPoint;      // on porta l'objectiu un cop agafat
-        public bool targetAvailable;     // existeix i es pot agafar (no esta en cooldown)
-        public bool targetHeld;          // algun brac l'aguanta
-        public bool heldByMe;            // l'aguanta AQUEST brac
-        public bool gripperClosed;       // la pinca ja s'ha tancat (o toca l'objectiu)
+        public float maxReach;           // alcanze maximo del brazo
+        public MyVector3 aimPoint;       // donde ha de ir la punta
+        public MyVector3 restPoint;      // donde va la punta en reposo
+        public MyVector3 holdPoint;      // donde lleva a el objetivo una vez agarrado
+        public bool targetAvailable;     // existe y se puede coger (no esta en cooldown)
+        public bool targetHeld;          // algun brazo lo aguanta
+        public bool heldByMe;            // lo aguanta ESTE brazo
+        public bool gripperClosed;       // la pinza ya se ha cerrado (o toca el objetivo)
         public int fingersInContact;     // dedos que tocan el objetivo
     }
 
     public struct Output
     {
-        public MyVector3 desired;        // punt cap on ha d'anar la punta (abans del TargetTracker)
+        public MyVector3 desired;        // punto hacia donde ha de ir la punta (antes del TargetTracker)
         public GripCommand grip;
-        public bool attach;              // enganxar l'objectiu a aquest brac
-        public bool release;             // deixar anar l'objectiu
+        public bool attach;              // enganchar a el objetivo a este brazo
+        public bool release;             // dejar ir al objetivo
     }
 
     public State CurrentState { get; private set; }

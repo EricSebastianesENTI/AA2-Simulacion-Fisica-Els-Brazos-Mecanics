@@ -1,18 +1,3 @@
-// Una pata que camina (C# puro). Decide CUANDO y ADONDE da un paso; la IK de la pata
-// (TentacleArm) solo tiene que llevar la punta a FootPosition.
-//
-// - "Casa" (home): donde deberia estar el pie respecto del cuerpo (se calcula al empezar,
-//   con la pose del modelo, y se mueve y gira con el cuerpo).
-// - Mientras el pie esta apoyado NO se mueve (no resbala), aunque el cuerpo avance.
-// - Cuando el pie se queda demasiado lejos de su casa (stepThreshold), da un paso.
-//   El DESTINO lo calcula el coordinador: donde estara la casa dentro de
-//   (duracion/2 + leadTime) segundos, teniendo en cuenta que el cuerpo avanza Y gira.
-//   Asi el pie aterriza por delante y aguanta mas tiempo apoyado.
-//       p(t) = lerp(desde, destino, suave(t)) + arriba * altura * 4 t (1 - t)   (arco)
-//   La duracion del paso baja cuando se va mas rapido.
-// - Parado: si al cabo de idleDelay el pie no esta en casa, da un pasito para recolocarse.
-// - Quien coordina (DocOckController) no deja despegar una pata hasta que la otra
-//   lleva al menos la mitad de su paso.
 public class LegStepper
 {
     public float stepThreshold = 0.55f;   // m: distancia a casa para dar un paso andando

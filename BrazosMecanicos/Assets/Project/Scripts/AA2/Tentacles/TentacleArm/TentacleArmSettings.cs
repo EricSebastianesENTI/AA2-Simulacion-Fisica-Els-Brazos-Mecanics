@@ -1,11 +1,4 @@
-﻿// Tots els parametres d'un brac (cadena + solver), en una classe serialitzable:
-// es mostra plegada a l'Inspector de cada TentacleArm.  C# pur.
-//
-// Dos presets:
-//   Grab() -> pinces: suaus (limit de velocitat baix), telescopi per arribar lluny.
-//   Leg()  -> cames: rapides i precises (el peu no ha de relliscar mentre el cos es mou),
-//             la punta pot tocar el terra (floorIgnoresTip).
-[System.Serializable]
+﻿[System.Serializable]
 public class TentacleArmSettings
 {
     // ---- Cadena (nomes es llegeix en crear el brac) ----

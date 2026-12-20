@@ -1,43 +1,23 @@
 using UnityEngine;
 
-// Un brac del Dr. Octopus: TentacleChain + GradientIKSolver + (visual).
-//
-// DOS MODES
-//  a) Procedural (boneChainRoot buit): la base es aquest GameObject i es dibuixa amb
-//     cilindres (TentacleVisual), com fins ara.
-//  b) MODELO 3D (boneChainRoot asignado): este GameObject es el nodo "Armature" del brazo
-//     y boneChainRoot su primer hueso ("Bone"). Se recorre la cadena de huesos (p. ej. 52),
-//     se eligen controlSegments+1 huesos de control para el IK y el resto los sigue
-//     (TentacleBoneMapping). Con theta = 0 el brazo queda exactamente en la pose del modelo.
-//
-// - El brac NO decideix on anar. Un controlador li diu cada frame:  arm.Step(objectiu, dt)
-// - El calculo se hace en Step (Update) y los huesos/visual se escriben en LateUpdate,
-//   DESPUES del Animator: si el cuerpo tiene animacion, los brazos los sigue mandando el IK.
-// - Si ningu l'ha mogut en aquest frame i hi ha un debugTarget, s'hi mou sol (per provar-lo).
 public class TentacleArm : MonoBehaviour
 {
     public enum ArmRole { Grab, Leg }
 
-    [Header("Rol i parametres")]
+    [Header("Rol y parametros")]
     public ArmRole role = ArmRole.Grab;
     public TentacleArmSettings settings = TentacleArmSettings.Grab();
 
-    [Header("Modelo 3D (opcional)")]
-    [Tooltip("Primer hueso del brazo en el modelo (p. ej. 'Bone' dentro de 'Armature'). Vacio = modo procedural.")]
+    [Header("Modelo 3D")]
+    [Tooltip("Primer hueso del brazo en el modelo (p. ej. 'Bone' dentro de 'Armature'). Vacio = el primer hijo.")]
     public Transform boneChainRoot;
     [Tooltip("Cuantos segmentos usa el IK (el resto de huesos se interpolan).")]
     public int controlSegments = 6;
 
-    [Header("Prova (opcional)")]
+    [Header("Prueba (opcional)")]
     public Transform debugTarget;
 
-    [Header("Visual (solo modo procedural)")]
-    public float baseThickness = 0.25f;
-    public float tipThickness = 0.08f;
-    public Color segmentColor = new Color(0.35f, 0.38f, 0.42f);
-    public Color jointColor = new Color(0.85f, 0.65f, 0.15f);
-
-    // ---------------- Lectura des dels controladors ----------------
+    // ---------------- Lectura desde los controladores ----------------
     public TentacleChain Chain { get { EnsureInit(); return chain; } }
     public MyVector3 BasePosition { get { return transform.Pos() + transform.Rot() * baseOffset; } }
     public MyQuaternion BaseRotation { get { return transform.Rot(); } }
@@ -47,7 +27,6 @@ public class TentacleArm : MonoBehaviour
     public float Extension { get { EnsureInit(); return chain.extension; } }
     public float LastDistance { get { return solver != null ? solver.LastDistance : 0.0f; } }
     public MyVector3[] Positions { get { EnsureInit(); return positions; } }
-    public bool UsesModelBones { get { return boneChainRoot != null; } }
 
     // Rotacion de la punta con theta = 0 (pose de reposo) y la base actual.
     // Sirve para colocar cosas pegadas a la punta (p. ej. la pinza del modelo).
@@ -77,7 +56,7 @@ public class TentacleArm : MonoBehaviour
         }
     }
 
-    // Abast maxim (amb el telescopi al maxim si esta activat).
+    // Alcance maximo (con el telescopio al maximo si esta activado).
     public float MaxReach
     {
         get
@@ -92,10 +71,9 @@ public class TentacleArm : MonoBehaviour
         return MyVector3.Distance(BasePosition, point) <= MaxReach - margin;
     }
 
-    // ---------------- Estat ----------------
+    // ---------------- Estado ----------------
     private TentacleChain chain;
     private GradientIKSolver solver;
-    private TentacleVisual visual;
     private float[] theta;
     private float[] zeroTheta;
     private MyVector3[] positions;
@@ -108,12 +86,11 @@ public class TentacleArm : MonoBehaviour
     private bool hasTipDirectionGoal = false;
     private MyVector3 tipDirectionGoal = MyVector3.Up;
 
-    // Modo modelo
     private Transform[] bones;
     private TentacleBoneMapping mapping;
 
-    // Demana que la punta apunti en aquesta direccio (p. ex. encarar la pinca a l'objectiu).
-    // Es mante fins que es crida ClearTipDirectionGoal().
+    // Pide que la punta apunte en esta direccion (p. ej. encarar la pinza al objetivo).
+    // Se mantiene hasta que se llama ClearTipDirectionGoal().
     public void SetTipDirectionGoal(MyVector3 direction)
     {
         hasTipDirectionGoal = true;
@@ -122,14 +99,21 @@ public class TentacleArm : MonoBehaviour
 
     public void ClearTipDirectionGoal() { hasTipDirectionGoal = false; }
 
-    // Es crea "tard" (i no a Awake) perque qui fa AddComponent pugui
-    // canviar els settings abans que es construeixi la cadena.
+    // Se crea "tarde" (y no en Awake) para que quien hace AddComponent pueda
+    // cambiar los settings y boneChainRoot antes de que se construya la cadena.
     void EnsureInit()
     {
         if (chain != null) return;
 
-        if (boneChainRoot != null) InitFromModel();
-        else InitProcedural();
+        if (boneChainRoot == null && transform.childCount > 0) boneChainRoot = transform.GetChild(0);
+        if (boneChainRoot == null)
+        {
+            Debug.LogError("TentacleArm '" + name + "': no tiene huesos (asigna boneChainRoot).");
+            enabled = false;
+            return;
+        }
+
+        InitFromModel();
 
         solver = new GradientIKSolver(chain);
         theta = chain.CreateParameters();
@@ -141,14 +125,6 @@ public class TentacleArm : MonoBehaviour
 
         UpdateBase();
         chain.ComputeFK(theta, positions, rotations);
-    }
-
-    void InitProcedural()
-    {
-        chain = new TentacleChain(settings.segmentCount, settings.segmentLength);
-        baseOffset = MyVector3.Zero;
-        visual = new TentacleVisual(name + "_Visual", settings.segmentCount,
-                                    baseThickness, tipThickness, segmentColor, jointColor);
     }
 
     void InitFromModel()
@@ -188,11 +164,12 @@ public class TentacleArm : MonoBehaviour
     void Start() { EnsureInit(); }
 
     // ------------------------------------------------------------------
-    // Un pas d'IK cap a "goal". Cridar-ho una vegada per frame des d'un controlador.
+    // Un paso de IK hacia "goal". Llamarlo una vez por frame desde un controlador.
     // ------------------------------------------------------------------
     public void Step(MyVector3 goal, float dt)
     {
         EnsureInit();
+        if (chain == null) return;
 
         UpdateBase();
         settings.ApplyTo(solver, chain, ref lastMaxBend);
@@ -206,53 +183,40 @@ public class TentacleArm : MonoBehaviour
     }
 
     // Despues de Update y del Animator: se recalcula la FK con la base actual
-    // (por si la animacion ha movido el cuerpo) y se escriben huesos o cilindros.
+    // (por si la animacion ha movido el cuerpo) y se escriben los huesos.
     void LateUpdate()
     {
         EnsureInit();
+        if (chain == null) return;
+
         if (lastStepFrame != Time.frameCount && debugTarget != null)
             Step(debugTarget.Pos(), Time.deltaTime);
 
         UpdateBase();
         chain.ComputeFK(theta, positions, rotations);
 
-        if (mapping != null)
+        chain.ComputeFK(zeroTheta, scratchPositions, restRotations);
+        mapping.Update(positions, rotations, restRotations, transform.Rot(), chain.extension);
+        for (int b = 0; b < bones.Length; b++)
         {
-            chain.ComputeFK(zeroTheta, scratchPositions, restRotations);
-            mapping.Update(positions, rotations, restRotations, transform.Rot(), chain.extension);
-            for (int b = 0; b < bones.Length; b++)
-            {
-                bones[b].SetPos(mapping.bonePositions[b]);
-                bones[b].SetRot(mapping.boneRotations[b]);
-            }
-        }
-        else if (visual != null)
-        {
-            visual.Update(positions, rotations, chain);
+            bones[b].SetPos(mapping.bonePositions[b]);
+            bones[b].SetRot(mapping.boneRotations[b]);
         }
     }
 
-    [ContextMenu("Reinicia (pose de repos)")]
+    [ContextMenu("Reiniciar (pose de reposo)")]
     public void ResetPose()
     {
         EnsureInit();
+        if (chain == null) return;
         for (int k = 0; k < theta.Length; k++) theta[k] = 0.0f;
         chain.extension = 1.0f;
         solver.ResetOptimizer();
     }
 
-    [ContextMenu("Aplica preset: pinca")]
+    [ContextMenu("Aplicar preset: pinza")]
     void PresetGrab() { role = ArmRole.Grab; settings = TentacleArmSettings.Grab(); }
 
-    [ContextMenu("Aplica preset: cama")]
+    [ContextMenu("Aplicar preset: pata")]
     void PresetLeg() { role = ArmRole.Leg; settings = TentacleArmSettings.Leg(); }
-
-    void OnDrawGizmosSelected()
-    {
-        if (chain == null) return;
-        Gizmos.color = new Color(0, 1, 1, 0.15f);
-        Gizmos.DrawWireSphere(BasePosition.ToUnity(), MaxReach);
-        Gizmos.color = Color.yellow;
-        for (int i = 0; i <= chain.segmentCount; i++) Gizmos.DrawWireSphere(positions[i].ToUnity(), 0.05f);
-    }
 }
