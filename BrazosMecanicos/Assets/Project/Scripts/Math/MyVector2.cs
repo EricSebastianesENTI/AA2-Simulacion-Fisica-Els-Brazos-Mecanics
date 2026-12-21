@@ -27,9 +27,5 @@ public struct MyVector2
     // ---------- Metodos ----------
     public float Magnitude() { return MyMath.Sqrt(x * x + y * y); }
 
-    public static float Dot(MyVector2 a, MyVector2 b) { return a.x * b.x + a.y * b.y; }
-
-    public static float Distance(MyVector2 a, MyVector2 b) { return (a - b).Magnitude(); }
-
     public override string ToString() { return "(" + x + ", " + y + ")"; }
 }
