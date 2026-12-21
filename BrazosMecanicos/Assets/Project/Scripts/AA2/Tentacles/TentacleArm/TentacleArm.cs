@@ -14,9 +14,6 @@ public class TentacleArm : MonoBehaviour
     [Tooltip("Cuantos segmentos usa el IK (el resto de huesos se interpolan).")]
     public int controlSegments = 6;
 
-    [Header("Prueba (opcional)")]
-    public Transform debugTarget;
-
     // ---------------- Lectura desde los controladores ----------------
     public TentacleChain Chain { get { EnsureInit(); return chain; } }
     public MyVector3 BasePosition { get { return transform.Pos() + transform.Rot() * baseOffset; } }
@@ -189,9 +186,6 @@ public class TentacleArm : MonoBehaviour
         EnsureInit();
         if (chain == null) return;
 
-        if (lastStepFrame != Time.frameCount && debugTarget != null)
-            Step(debugTarget.Pos(), Time.deltaTime);
-
         UpdateBase();
         chain.ComputeForwardKinematics(theta, positions, rotations);
 
@@ -202,30 +196,5 @@ public class TentacleArm : MonoBehaviour
             bones[b].SetPos(mapping.bonePositions[b]);
             bones[b].SetRot(mapping.boneRotations[b]);
         }
-    }
-
-    [ContextMenu("Reiniciar (pose de reposo)")]
-    public void ResetPose()
-    {
-        EnsureInit();
-        if (chain == null) return;
-        for (int k = 0; k < theta.Length; k++) theta[k] = 0.0f;
-        chain.telescopeFactor = 1.0f;
-        solver.ResetOptimizer();
-    }
-
-    [ContextMenu("Aplicar preset: pinza")]
-    void PresetGrab() { role = ArmRole.Grab; settings = TentacleArmSettings.Grab(); }
-
-    [ContextMenu("Aplicar preset: pata")]
-    void PresetLeg() { role = ArmRole.Leg; settings = TentacleArmSettings.Leg(); }
-
-    void OnDrawGizmosSelected()
-    {
-        if (chain == null) return;
-        Gizmos.color = new Color(0, 1, 1, 0.15f);
-        Gizmos.DrawWireSphere(BasePosition.ToUnity(), MaxReach);
-        Gizmos.color = Color.yellow;
-        for (int i = 0; i <= chain.segmentCount; i++) Gizmos.DrawWireSphere(positions[i].ToUnity(), 0.05f);
     }
 }
