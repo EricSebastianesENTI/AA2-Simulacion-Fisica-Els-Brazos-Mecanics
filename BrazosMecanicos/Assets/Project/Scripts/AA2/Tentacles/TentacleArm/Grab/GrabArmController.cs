@@ -50,7 +50,7 @@ public class GrabArmController : MonoBehaviour
         arm = GetComponent<TentacleArm>();
         gripper = GetComponent<IGripper>();
         if (body == null) body = transform.parent;
-        if (target == null) target = FindFirstObjectByType<Grabbable>();
+        if (target == null) target = FindAnyObjectByType<Grabbable>();
 
         sm = new GrabStateMachine();
         tracker = new TargetTracker();
@@ -166,12 +166,5 @@ public class GrabArmController : MonoBehaviour
         sm.holdTime = holdTime;
         sm.cooldownTime = cooldownTime;
         sm.allowAssist = allowAssist;
-    }
-
-    void OnDrawGizmosSelected()
-    {
-        if (body == null) return;
-        Gizmos.color = Color.magenta;
-        Gizmos.DrawWireSphere(body.TransformPoint(holdPointLocal), 0.2f);
     }
 }
