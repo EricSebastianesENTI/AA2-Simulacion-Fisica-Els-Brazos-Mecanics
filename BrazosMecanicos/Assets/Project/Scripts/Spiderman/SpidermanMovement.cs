@@ -1,35 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
-#region Information
-// Moviment de l'Home Aranya per posar a prova la IK dels bracos.
-//
-// Enunciat: "Moure's de manera impredictible per posar a prova la capacitat de resposta
-// del sistema d'IK" amb moviments simples: corre, saltar i balancejar-se.
-//
-// Maquina d'estats aleatoria:
-//   Idle  -> pausa curta de durada aleatoria i despres tria el seguent moviment (amb pesos).
-//   Run   -> va cap a un punt aleatori de la sala; de tant en tant canvia de direccio de cop
-//            o salta per sorpresa. Si topa amb una plataforma, hi salta a sobre.
-//   Jump  -> tir parabolic calculat perque aterri exactament al punt triat.
-//   Swing -> llanca una teranyina al sostre i fa de pendol (gravetat + restriccio de corda,
-//            la corda es recull per no tocar a terra). Al final es deixa anar.
-//   Fall  -> caiguda lliure (despres de deixar la teranyina o de sortir d'una plataforma).
-//            En plena caiguda pot tornar a llancar una teranyina.
-//
-// "position" es el punt dels PEUS del personatge.
-// Tots els calculs amb MyVector3 / MyQuaternion / MyMath; Unity nomes per llegir/escriure Transforms
-// (via UnityBridge) i per a la part visual (teranyina).
-//
-// US: posa aquest script al personatge.
-//   - floorTransform: el terra (cub escalat); d'ell es treuen els limits de la sala i l'alcada del terra.
-//   - platforms: Transforms de cubs (escalats) que fan de plataformes; es llegeixen un cop a Start.
-//   - webStartPos: punt (la ma) d'on surt la teranyina.
-#endregion
 public class SpidermanMovement : MonoBehaviour
 {
     public enum Movement { Idle, Run, Jump, Swing, Fall }
     public Movement State { get; private set; }
     public MyVector3 Velocity { get { return velocity; } }
+    private float dt = 0.005f;
 
     public Transform floorTransform;
     private float roomHalfSizeX;
@@ -45,29 +21,25 @@ public class SpidermanMovement : MonoBehaviour
     public float weightRun = 1.0f;
     public float weightJump = 1.0f;
     public float weightSwing = 1.0f;
-    public float changeMindPerSecond = 0.5f;   // probabilitat/s de canviar de pla mentre corre
-    public float airWebPerSecond = 0.6f;    // probabilitat/s de llancar teranyina mentre cau
+    public float airWebPerSecond = 0.4f;    // probabilidad de volver a lanzar telaraña en el aire
 
-    public float runSpeed = 5.0f;
+    public float runSpeed = 6.0f;
     private float runAccel = 18.0f;
     private float maxRunTime = 4.0f;
 
     private float gravity = 9.81f;
     public float jumpMinDist = 1.5f;
     public float jumpMaxDist = 5.0f;
-    public float jumpMinApex = 0.8f;  // alcada extra del punt mes alt del salt
+    public float jumpMinApex = 0.8f;  
     public float jumpMaxApex = 2.5f;
 
-    public float swingMinTime = 1.5f;
-    public float swingMaxTime = 3.0f;
-    public float swingKick = 5.0f;  // impuls inicial cap a l'ancoratge
-    public float reelSpeed = 3.0f;  // m/s que es recull la corda
+    public float swingMinTime = 0.5f;
+    public float swingMaxTime = 2.0f;
+    public float swingKick = 5.0f;  // impulso del swing
+    public float reelSpeed = 3.0f;  
     public float minRope = 1.5f;
     public Transform webStartPos;
-
-    // Plataforma = caixa alineada amb els eixos (nomes cal la seva planta i el seu "sostre").
     private struct Box { public float minX, maxX, minZ, maxZ, topY; }
-
     private readonly List<Box> boxes = new List<Box>();
     private System.Random rng;
     private MyVector3 center;
@@ -121,8 +93,6 @@ public class SpidermanMovement : MonoBehaviour
     }
     void Update()
     {
-        float dt = MyMath.Min(Time.deltaTime, 1.0f / 30.0f);
-
         switch (State)
         {
             case Movement.Idle:
@@ -139,7 +109,6 @@ public class SpidermanMovement : MonoBehaviour
                 UpdateSwing(dt);
                 break;
         }
-
         ApplyWalls();
         transform.SetPos(position);
         UpdateFacing(dt);
@@ -157,7 +126,6 @@ public class SpidermanMovement : MonoBehaviour
         stateTimer -= dt;
         if (stateTimer <= 0.0f) ChooseNextMove();
     }
-    // Tria aleatoria amb pesos: com mes pes, mes probable.
     void ChooseNextMove()
     {
         float totalWeight = weightRun + weightJump + weightSwing;
@@ -182,13 +150,6 @@ public class SpidermanMovement : MonoBehaviour
 
         if (distanceToTarget < 0.2f || stateTimer <= 0.0f) { EnterIdle(); return; }
 
-        // Canvi de pla sobtat: nova direccio o salt sorpresa
-        if (Rand01() < changeMindPerSecond * dt)
-        {
-            if (Rand01() < 0.35f) { StartRandomJump(); return; }
-            runTarget = RandomPointInRoom(0.8f);
-        }
-
         // "Seek" amb frenada a l'arribar i acceleracio limitada (canvis de direccio no instantanis)
         float desiredSpeed = runSpeed * MyMath.Min(1.0f, distanceToTarget / 1.5f);
         MyVector3 desiredVelocity = toTarget.Normalized() * desiredSpeed;
@@ -206,8 +167,7 @@ public class SpidermanMovement : MonoBehaviour
         {
             Box platform = boxes[blockingIndex];
             MyVector3 landingPoint = new MyVector3(MyMath.Clamp(nextPosition.x, platform.minX + bodyRadius, platform.maxX - bodyRadius),
-                                                   platform.topY,
-                                                   MyMath.Clamp(nextPosition.z, platform.minZ + bodyRadius, platform.maxZ - bodyRadius));
+                                                   platform.topY,MyMath.Clamp(nextPosition.z, platform.minZ + bodyRadius, platform.maxZ - bodyRadius));
             JumpTo(landingPoint, Rand(jumpMinApex, jumpMaxApex) * 0.5f);
             return;
         }
@@ -228,10 +188,6 @@ public class SpidermanMovement : MonoBehaviour
         jumpTarget.y = SurfaceBelow(jumpTarget.x, jumpTarget.z, float.MaxValue);
         JumpTo(jumpTarget, Rand(jumpMinApex, jumpMaxApex));
     }
-    // Tir parabolic que passa per un apex a (max(startY, target.y) + apexExtra) i aterra a "target":
-    //   verticalSpeed = sqrt(2 g (apexY - startY))
-    //   flightTime    = verticalSpeed / g  +  sqrt(2 (apexY - target.y) / g)     (pujada + baixada)
-    //   velocitat horitzontal = (target - position)_xz / flightTime
     void JumpTo(MyVector3 target, float apexExtra)
     {
         float startY = position.y;
@@ -243,7 +199,6 @@ public class SpidermanMovement : MonoBehaviour
         velocity = new MyVector3(displacement.x / flightTime, verticalSpeed, displacement.z / flightTime);
         State = Movement.Jump;
     }
-    // Jump i Fall comparteixen la mateixa fisica (Euler semi-implicit).
     void UpdateAirborne(float dt)
     {
         float previousY = position.y;
@@ -252,13 +207,13 @@ public class SpidermanMovement : MonoBehaviour
         MyVector3 nextPosition = position + velocity * dt;
         if (BlockingBox(nextPosition) >= 0)
         {
-            // Xoca contra el lateral d'una plataforma: perd la velocitat horitzontal
+            // Choca con una plataforma lateral
             velocity.x = 0.0f; velocity.z = 0.0f;
             nextPosition = position + new MyVector3(0.0f, velocity.y * dt, 0.0f);
         }
         position = nextPosition;
 
-        // Aterratge (nomes sobre superficies que eren per sota dels peus)
+        // Toca el suelo
         float groundY = SurfaceBelow(position.x, position.z, previousY + 0.05f);
         if (velocity.y <= 0.0f && position.y <= groundY)
         {
@@ -266,20 +221,19 @@ public class SpidermanMovement : MonoBehaviour
             EnterIdle();
             return;
         }
-
-        // Teranyina en plena caiguda
-        if (velocity.y < 0.0f && Rand01() < airWebPerSecond * dt) StartSwing();
+        if (velocity.y < 0.0f && RandBetween01() < airWebPerSecond * dt) StartSwing();
     }
     void StartSwing()
     {
+        // Ponemos el punto de anclaje dentro de un radio de 2.5 a 4.5 metros alrededor del cuerpo, y a la altura del techo.
         float angle = Rand(0.0f, 2.0f * MyMath.PI);
         MyVector3 direction = new MyVector3(MyMath.Cos(angle), 0.0f, MyMath.Sin(angle));
-        anchor = ClampToRoom(position + direction * Rand(1.5f, 3.5f), 1.0f);
+        anchor = ClampToRoom(position + direction * Rand(2.5f, 4.5f), 1.0f);
         anchor.y = ceilingY;
 
         ropeLength = MyVector3.Distance(position, anchor);
 
-        // La corda s'escurca fins que el punt mes baix del pendol passi per sobre de totes les plataformes
+        // Miramos que no haya plataformas entre el cuerpo y el ancla 
         float highestTop = floorY;
         foreach (Box platform in boxes) highestTop = MyMath.Max(highestTop, platform.topY);
         ropeTarget = ceilingY - (highestTop + 0.3f);
@@ -293,7 +247,6 @@ public class SpidermanMovement : MonoBehaviour
         stateTimer = Rand(swingMinTime, swingMaxTime);
         State = Movement.Swing;
     }
-    // Pendol per posicions: integrem la gravetat i despres projectem sobre l'esfera de radi = corda.
     void UpdateSwing(float dt)
     {
         stateTimer -= dt;
@@ -310,17 +263,17 @@ public class SpidermanMovement : MonoBehaviour
             MyVector3 ropeDirection = anchorToBody / distanceToAnchor;
             position = anchor + ropeDirection * ropeLength;
             float radialSpeed = MyVector3.Dot(velocity, ropeDirection);
-            if (radialSpeed > 0.0f) velocity = velocity - ropeDirection * radialSpeed;   // la corda nomes estira
-        }
+            if (radialSpeed > 0.0f) velocity = velocity - ropeDirection * radialSpeed;   
+        }   
 
-        // No travessar el lateral de les plataformes: tornem a la x,z anterior i perdem la velocitat horitzontal
+        // Colisiona con los laterales
         if (BlockingBox(position) >= 0)
         {
             position.x = previousPosition.x; position.z = previousPosition.z;
             velocity.x = 0.0f; velocity.z = 0.0f;
         }
 
-        // No travessar terra ni sostre de les plataformes
+        // Miramos que no se pase del suelo
         float groundY = SurfaceBelow(position.x, position.z, position.y);
         if (position.y < groundY)
         {
@@ -330,11 +283,11 @@ public class SpidermanMovement : MonoBehaviour
 
         if (stateTimer <= 0.0f)
         {
-            velocity.y += 2.0f;      // petit impuls en deixar anar
+            velocity.y += 2.0f;      
             State = Movement.Fall;
         }
     }
-    // Superficie mes alta (terra o sostre d'una plataforma) sota (x, z) que no estigui per sobre de maxY.
+    // Miramos si hay alguna plataforma debajo
     float SurfaceBelow(float x, float z, float maxY)
     {
         float highestSurfaceY = floorY;
@@ -346,7 +299,7 @@ public class SpidermanMovement : MonoBehaviour
         }
         return highestSurfaceY;
     }
-    // Index de la plataforma amb la qual xocaria el cos si els peus fossin a "feetPosition" (-1 si cap).
+    // Miramos si choca con alguna plataforma lateral y si la parte superior de la plataforma está por encima de los pies
     int BlockingBox(MyVector3 feetPosition)
     {
         for (int i = 0; i < boxes.Count; i++)
@@ -383,7 +336,7 @@ public class SpidermanMovement : MonoBehaviour
         point.z = MyMath.Clamp(point.z, center.z - roomHalfSizeZ + margin, center.z + roomHalfSizeZ - margin);
         return point;
     }
-    // Mira cap on es mou (gir nomes al voltant de Y), suavitzat amb SLERP.
+    // Update de la rotación del personaje para que mire hacia la dirección de movimiento 
     void UpdateFacing(float dt)
     {
         MyVector3 horizontalVelocity = new MyVector3(velocity.x, 0.0f, velocity.z);
@@ -395,8 +348,8 @@ public class SpidermanMovement : MonoBehaviour
         }
         transform.SetRot(facing);
     }
-    float Rand01() { return (float)rng.NextDouble(); }
-    float Rand(float min, float max) { return min + (max - min) * Rand01(); }
+    float RandBetween01() { return (float)rng.NextDouble(); }
+    float Rand(float min, float max) { return min + (max - min) * RandBetween01(); }
     void CreateWeb()
     {
         GameObject webObject = new GameObject("Web");
