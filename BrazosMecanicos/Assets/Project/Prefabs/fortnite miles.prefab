@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &6113565790071864428
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -2522440676709694015, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: db087f6c910f76446a4e14ffac5cb42a, type: 2}
+    - target: {fileID: -2522440676709694015, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+    - target: {fileID: -2522440676709694015, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 58adf3f9b8299f540b1477ca26b9213a, type: 2}
+    - target: {fileID: 919132149155446097, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      propertyPath: m_Name
+      value: fortnite miles
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2640720124545297131}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 102689266809796469}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2277166943520151151}
+  m_SourcePrefab: {fileID: 100100000, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+--- !u!4 &5567392619900235281 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -7380021384895901059, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+  m_PrefabInstance: {fileID: 6113565790071864428}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &6347496432768614717 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 28256dc6a609e404586061fa514d5dd8, type: 3}
+  m_PrefabInstance: {fileID: 6113565790071864428}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2640720124545297131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6347496432768614717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07c0a547f192a3f4b8b094978b8e2b85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpidermanMovement
+  floorTransform: {fileID: 0}
+  ceilingY: 7
+  platforms:
+  - {fileID: 0}
+  - {fileID: 0}
+  minPause: 0.1
+  maxPause: 0.8
+  weightRun: 1
+  weightJump: 1
+  weightSwing: 1
+  airWebPerSecond: 0.6
+  runSpeed: 5
+  jumpMinDist: 1.5
+  jumpMaxDist: 5
+  jumpMinApex: 0.8
+  jumpMaxApex: 2.5
+  swingMinTime: 1.5
+  swingMaxTime: 3
+  swingKick: 5
+  reelSpeed: 3
+  minRope: 1.5
+  webStartPos: {fileID: 5567392619900235281}
+--- !u!95 &102689266809796469
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6347496432768614717}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 62e5e13e2ff464c458fc67d55a13123a, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &2277166943520151151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6347496432768614717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36165875b2ef79b4993e7ffb4e4738e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpidermanAnimator
+  animator: {fileID: 102689266809796469}
+  crossFade: 0.15
+  landFade: 0.12
+  jumpStartAt: 0.22
+  fallPoseAt: 0.62
+  webStartAt: 0.1
+  webHoldAt: 0.55
+  minRunAnimSpeed: 0.4
+  maxRunAnimSpeed: 1.3
