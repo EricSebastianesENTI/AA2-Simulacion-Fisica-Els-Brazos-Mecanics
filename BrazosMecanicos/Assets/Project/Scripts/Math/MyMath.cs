@@ -11,8 +11,6 @@ public static class MyMath
 
     public static float Sin(float a)  { return (float)Math.Sin(a); }
     public static float Cos(float a)  { return (float)Math.Cos(a); }
-    public static float Tan(float a)  { return (float)Math.Tan(a); }
-    public static float Asin(float a) { return (float)Math.Asin(a); }
     public static float Acos(float a) { return (float)Math.Acos(a); }
     public static float Atan2(float y, float x) { return (float)Math.Atan2(y, x); }
 
@@ -31,6 +29,4 @@ public static class MyMath
     }
 
     public static float Clamp01(float value) { return Clamp(value, 0.0f, 1.0f); }
-
-    public static float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 }

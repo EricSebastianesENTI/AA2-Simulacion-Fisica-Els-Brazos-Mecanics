@@ -8,7 +8,7 @@ public class CCD : MonoBehaviour
     public Transform Joint2;
     public Transform end;
 
-    private int index = 2; ///
+    private int index = 2;
     private MyVector3[] Joints = new MyVector3[3];
 
     //target
@@ -28,9 +28,6 @@ public class CCD : MonoBehaviour
 
     private MyVector3[] Links;
 
-   
-
-    // Start is called before the first frame update
     void Start()
     {
         Joints[0] = Joint0.Pos();
@@ -38,13 +35,13 @@ public class CCD : MonoBehaviour
         Joints[2] = Joint2.Pos();
 
         getLinks();
-
-        distance = MyVector3.Magnitude(Links[2]);
     }
 
-    // Update is called once per frame
     void Update()
     {
+        // Distancia entre el extremo y el objetivo: cuando baja de la tolerancia paramos
+        distance = MyVector3.Magnitude(end.Pos() - target.Pos());
+
         if (countIterations < maxIterations && distance > tolerance) { 
         
             MyVector3 currentJoint = Joints[index];
@@ -56,13 +53,11 @@ public class CCD : MonoBehaviour
             MyQuaternion rotation = MyQuaternion.AngleAxis(angleRotation, axisRotation);
             UpdatePosition(index, rotation);
 
-
-            if (index == 0) {index = 2;
-            }else { index--; }
+            if (index == 0) {index = 2;}
+            else { index--; }
 
             countIterations++;
         }
-
     }
 
     void getLinks() {
@@ -71,12 +66,8 @@ public class CCD : MonoBehaviour
         for (int i = 0; i < 2; i++)
         {
             Links[i] = Joints[i + 1] - Joints[i];
-        
-        
         }
-
-        Links[2] = end.Pos() - Joints[2];
-    
+        Links[2] = end.Pos() - Joints[2];    
     }
 
     MyVector3[] getVectors(MyVector3 joint)
@@ -89,29 +80,28 @@ public class CCD : MonoBehaviour
         return referenceVectors;
     }
 
-    float getAngleRotation(MyVector3[] vectors) {
-
+    float getAngleRotation(MyVector3[] vectors)
+    {
         float angle;
         angle = MyMath.Acos(MyMath.Clamp(MyVector3.Dot(vectors[0], vectors[1]), -1.0f, 1.0f));
         return angle;
     }
 
-    MyVector3 getAxisRotation(MyVector3[] vectors) {
+    MyVector3 getAxisRotation(MyVector3[] vectors)
+    {
         MyVector3 axis = MyVector3.Cross(vectors[0], vectors[1]);
         axis.Normalize();
         return axis;
-
     }
 
-    void UpdatePosition(int index, MyQuaternion q) {
-
-        if (index < 2) {
-
+    void UpdatePosition(int index, MyQuaternion q)
+    {
+        if (index < 2)
+        {
             for (int i = index; i < 2; i++)
             {
                 Joints[i + 1] = Joints[i] + q * Links[i];
             }
-
         }
 
         end.SetPos(Joints[2] + q * Links[2]);
@@ -120,10 +110,6 @@ public class CCD : MonoBehaviour
         Joint1.SetPos(Joints[1]);
         Joint2.SetPos(Joints[2]);
 
-
         getLinks();
     }
-    
-
-
 }

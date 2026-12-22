@@ -26,11 +26,6 @@ public class Fabrik : MonoBehaviour
     private float lambda;
     private MyVector3 initialPosition;// posición inicial de la base
 
-    
-
-
-
-    // Start is called before the first frame update
     void Start()
     {
         Links1 = getLinks(Joints1);
@@ -43,7 +38,6 @@ public class Fabrik : MonoBehaviour
        distance2 = MyVector3.Distance(Joints2.LastOrDefault().Pos(), target2.Pos()); 
     }
 
-    // Update is called once per frame
     void Update()
     {
         if (countIterations < maxIterations && (distance1 > tolerance || distance2>tolerance )) {
@@ -56,8 +50,8 @@ public class Fabrik : MonoBehaviour
         UpdateDistance();
     }
 
-    MyVector3[] getLinks(List<Transform> Joints) { 
-        
+    MyVector3[] getLinks(List<Transform> Joints)
+    {        
         int numberOfJoints = Joints.Count;
         MyVector3[] Links = new MyVector3[numberOfJoints-1];
         for (int i = 0; i < numberOfJoints - 1; i++)
@@ -68,13 +62,13 @@ public class Fabrik : MonoBehaviour
         return Links;
     }
 
-    void Forward(List<Transform> Joints, MyVector3 target, MyVector3[] Links) {
-
+    void Forward(List<Transform> Joints, MyVector3 target, MyVector3[] Links)
+    {
         int numberOfJoints = Joints.Count;
         Joints[numberOfJoints - 1].SetPos(target);
 
-        for(int i = numberOfJoints-2; i >=0; i--) {
-
+        for(int i = numberOfJoints-2; i >=0; i--)
+        {
             MyVector3 current = Joints[i].Pos();
             MyVector3 next = Joints[i + 1].Pos();
 
@@ -85,12 +79,10 @@ public class Fabrik : MonoBehaviour
 
             Joints[i].SetPos(lambda * current + (1 - lambda) * next);      
         }
-        
     }
 
     void Backward(List<Transform> Joints, MyVector3[] Links, MyVector3 rootPosition)
     {
-
         int numberOfJoints = Joints.Count;
         Joints[0].SetPos(rootPosition);
 
@@ -106,33 +98,31 @@ public class Fabrik : MonoBehaviour
         }
     }
 
-    void centroidSubBasePosition() {
-
+    void centroidSubBasePosition()
+    {
         MyVector3 subbase1 = Joints1[0].Pos();
         MyVector3 subbase2 = Joints2[0].Pos();
 
         sbtarget = subbase1 + (subbase2 - subbase1) / 2;        
     }
 
-    void firstStage() {
-
+    void firstStage()
+    {
         Forward(Joints1, target1.Pos(), Links1);
         Forward(Joints2, target2.Pos(), Links2);
         centroidSubBasePosition();
-        Forward(JointsSB, sbtarget, LinksSB);
-    
+        Forward(JointsSB, sbtarget, LinksSB);    
     }
 
-    void secondStage() {
-
+    void secondStage()
+    {
         Backward(JointsSB, LinksSB, initialPosition);
         Backward(Joints1, Links1, JointsSB.LastOrDefault().Pos());
         Backward(Joints2, Links2, JointsSB.LastOrDefault().Pos());
-
     }
 
-    void UpdateDistance() {
-
+    void UpdateDistance()
+    {
         distance1 = MyVector3.Distance(Joints1.LastOrDefault().Pos(), target1.Pos());
         distance2 = MyVector3.Distance(Joints2.LastOrDefault().Pos(), target2.Pos());
     }

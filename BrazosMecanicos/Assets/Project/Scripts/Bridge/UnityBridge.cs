@@ -8,11 +8,9 @@ public static class UnityBridge
 {
     // Unity -> nuestro
     public static MyVector3 ToMy(this Vector3 v) { return new MyVector3(v.x, v.y, v.z); }
-    public static MyVector2 ToMy2(this Vector3 v) { return new MyVector2(v.x, v.y); }
 
     // nuestro -> Unity
     public static Vector3 ToUnity(this MyVector3 v) { return new Vector3(v.x, v.y, v.z); }
-    public static Vector3 ToUnity(this MyVector2 v, float z = 0.0f) { return new Vector3(v.x, v.y, z); }
 
     // Quaternions. OJO con el orden:
     //   MyQuaternion(w, x, y, z)   vs   UnityEngine.Quaternion(x, y, z, w)

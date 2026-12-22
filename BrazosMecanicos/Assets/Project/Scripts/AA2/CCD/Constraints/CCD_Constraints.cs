@@ -25,7 +25,6 @@ public class CCD_Constraints : MonoBehaviour
     private int bounceVariable;
     private int newIndex;
 
-
     // Limites en GRADOS (mas comodo en el Inspector). Se pasan a radianes al usarlos.
     public float[] maxTwist = { 10.0f, 10.0f, 10.0f };
     public float[] maxSwing = { 30.0f, 30.0f, 30.0f };
@@ -33,7 +32,6 @@ public class CCD_Constraints : MonoBehaviour
     private MyVector3[] restLinks;
     private MyQuaternion[] linkRotations;
 
-    // Start is called before the first frame update
     void Start()
     {
         Joints[0] = Joint0.Pos();
@@ -55,22 +53,16 @@ public class CCD_Constraints : MonoBehaviour
 
         bounceVariable = 0;
         newIndex = index - bounceVariable;
-
     }
 
-    // Update is called once per frame
     void Update()
     {
-
-
         for (int i = newIndex; i <= index; i++)
         {
-
             distance = MyVector3.Magnitude(endEffector.Pos() - target.Pos());
 
             if (countIterations < maxIterations && distance > tolerance)
             {
-
                 MyVector3 currentJoint = Joints[i];
                 getVectors(currentJoint);
                 angleRotation = getAngleRotation(referenceVectors);
@@ -81,12 +73,10 @@ public class CCD_Constraints : MonoBehaviour
 
                 rotation = applyConstraints(i, rotation);
                 UpdatePosition(i, rotation);
-                                     
+                updateLinkRotations(i, rotation);
+
                 countIterations++;
-
-            }  
-
-
+            }
         }
 
         bounceVariable++;
@@ -95,24 +85,23 @@ public class CCD_Constraints : MonoBehaviour
     }
 
 
-    void getLinks() {
-
-        for (int i = 0; i < index; i++) {
+    void getLinks()
+    {
+        for (int i = 0; i < index; i++)
+        {
             Links[i] = Joints[i+1] - Joints[i];
-        
         }
         Links[index] = endEffector.Pos() - Joints[index];
     }
 
-    void  getVectors(MyVector3 joint) {
-
+    void  getVectors(MyVector3 joint)
+    {
         referenceVectors[0] = MyVector3.Normalize(endEffector.Pos() - joint);
         referenceVectors[1] = MyVector3.Normalize(target.Pos() - joint);
-    
     }
 
-    float getAngleRotation(MyVector3[] vectors) {
-
+    float getAngleRotation(MyVector3[] vectors)
+    {
         float angle;
         angle = MyMath.Acos(MyMath.Clamp(MyVector3.Dot(vectors[0], vectors[1]), -1.0f, 1.0f));
         return angle;
@@ -125,16 +114,14 @@ public class CCD_Constraints : MonoBehaviour
         return axis;
     }
 
-
-    void UpdatePosition(int JointIndex, MyQuaternion q) {
-
-        if (JointIndex < 2) {
-
+    void UpdatePosition(int JointIndex, MyQuaternion q)
+    {
+        if (JointIndex < 2)
+        {
             for (int i = JointIndex; i < index; i++)
             {
                 Joints[i + 1] = Joints[i] + q * Links[i];
-            }
-        
+            }        
         }
 
         endEffector.SetPos(Joints[index] + q * Links[index]);
@@ -143,16 +130,23 @@ public class CCD_Constraints : MonoBehaviour
         Joint1.SetPos(Joints[1]);
         Joint2.SetPos(Joints[2]);
 
-        
-
         getLinks();
-       
     }
 
+    // Guardamos la rotacion acumulada de cada link respecto a la pose inicial.
+    // Al girar la articulacion jointIndex giran todos los links que cuelgan de ella,
+    // asi que a todos les aplicamos la misma rotacion. Sin esto applyConstraints
+    // solo limitaria el giro de cada paso y no el angulo total de la articulacion.
+    void updateLinkRotations(int jointIndex, MyQuaternion q)
+    {
+        for (int i = jointIndex; i <= index; i++)
+        {
+            linkRotations[i] = MyQuaternion.NormalizeSafe(q * linkRotations[i]);
+        }
+    }
 
-    MyQuaternion applyConstraints(int jointIndex, MyQuaternion q) { 
-    
-    
+    MyQuaternion applyConstraints(int jointIndex, MyQuaternion q)
+    {    
         MyQuaternion parent = MyQuaternion.IdentityQuaternion();
 
         if (jointIndex > 0) { parent = linkRotations[jointIndex - 1]; }
@@ -170,22 +164,18 @@ public class CCD_Constraints : MonoBehaviour
         local = qTwist * qSwing;
 
         return MyQuaternion.NormalizeSafe(parent * local * MyQuaternion.Inverse(linkRotations[jointIndex]));
-
-       
     }
 
     // Descomposicion swing-twist: la parte "twist" es la proyeccion de la parte
     // vectorial del quaternion sobre el eje del link.
-    MyQuaternion getTwist(MyQuaternion q, MyVector3 twistAxis) { 
-    
+    MyQuaternion getTwist(MyQuaternion q, MyVector3 twistAxis)
+    {    
         MyVector3 v = new MyVector3(q.x, q.y, q.z);
         MyVector3 p = MyVector3.Project(v, twistAxis);
         // OJO: nuestro constructor es (w, x, y, z)
         MyQuaternion twist = new MyQuaternion(q.w, p.x, p.y, p.z);
         return MyQuaternion.NormalizeSafe(twist);
-    
     }
-
 
     // maxAngle en RADIANES
     MyQuaternion clampRotation(MyQuaternion q, float maxAngle) {
@@ -194,10 +184,8 @@ public class CCD_Constraints : MonoBehaviour
 
         if (angle > maxAngle)
         {
-
             q = Interpolation.SLERP(MyQuaternion.IdentityQuaternion(), q, maxAngle / angle, true);
         }
-
         return q;
     }
 }

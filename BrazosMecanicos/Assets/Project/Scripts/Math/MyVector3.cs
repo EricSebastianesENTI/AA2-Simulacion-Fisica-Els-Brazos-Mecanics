@@ -17,12 +17,11 @@ public struct MyVector3
     }
 
     public static MyVector3 Zero    { get { return new MyVector3(0.0f, 0.0f, 0.0f); } }
-    public static MyVector3 One     { get { return new MyVector3(1.0f, 1.0f, 1.0f); } }
     public static MyVector3 Right   { get { return new MyVector3(1.0f, 0.0f, 0.0f); } }
     public static MyVector3 Up      { get { return new MyVector3(0.0f, 1.0f, 0.0f); } }
     public static MyVector3 Forward { get { return new MyVector3(0.0f, 0.0f, 1.0f); } }
 
-    // ---------- Operadores ----------
+    // Operadores
     public static MyVector3 operator +(MyVector3 a, MyVector3 b) { return new MyVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
     public static MyVector3 operator -(MyVector3 a, MyVector3 b) { return new MyVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
     public static MyVector3 operator -(MyVector3 a) { return new MyVector3(-a.x, -a.y, -a.z); }
@@ -30,7 +29,7 @@ public struct MyVector3
     public static MyVector3 operator *(float s, MyVector3 a) { return new MyVector3(a.x * s, a.y * s, a.z * s); }
     public static MyVector3 operator /(MyVector3 a, float s) { return new MyVector3(a.x / s, a.y / s, a.z / s); }
 
-    // ---------- Longitud ----------
+    // Longitud
     public float SqrMagnitude() { return x * x + y * y + z * z; }
     public float Magnitude()    { return MyMath.Sqrt(SqrMagnitude()); }
 
@@ -53,7 +52,7 @@ public struct MyVector3
 
     public static MyVector3 Normalize(MyVector3 v) { return v.Normalized(); }
 
-    // ---------- Productos ----------
+    // Productos
     public static float Dot(MyVector3 a, MyVector3 b)
     {
         return a.x * b.x + a.y * b.y + a.z * b.z;
@@ -73,7 +72,7 @@ public struct MyVector3
         return new MyVector3(a.x * b.x, a.y * b.y, a.z * b.z);
     }
 
-    // ---------- Utilidades ----------
+    // Utilidades
     public static float Distance(MyVector3 a, MyVector3 b) { return (a - b).Magnitude(); }
 
     // Proyeccion de v sobre la direccion "onto".
@@ -82,13 +81,6 @@ public struct MyVector3
         float sqr = onto.SqrMagnitude();
         if (sqr < MyMath.Epsilon) return Zero;
         return onto * (Dot(v, onto) / sqr);
-    }
-
-    // Angulo entre dos vectores en RADIANES.
-    public static float Angle(MyVector3 a, MyVector3 b)
-    {
-        float d = Dot(a.Normalized(), b.Normalized());
-        return MyMath.Acos(MyMath.Clamp(d, -1.0f, 1.0f));
     }
 
     public static MyVector3 Lerp(MyVector3 a, MyVector3 b, float t)
