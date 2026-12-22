@@ -23,7 +23,7 @@ public class SpidermanMovement : MonoBehaviour
     public float weightSwing = 1.0f;
     public float airWebPerSecond = 0.4f;    // probabilidad de volver a lanzar telaraña en el aire
 
-    public float runSpeed = 6.0f;
+    public float runSpeed = 10.0f;
     private float runAccel = 18.0f;
     private float maxRunTime = 4.0f;
 
