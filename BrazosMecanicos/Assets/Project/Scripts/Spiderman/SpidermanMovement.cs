@@ -103,27 +103,29 @@ public class SpidermanMovement : MonoBehaviour
     }
     void Update()
     {
-        if (!isCached)
+        // Paso escalado por timeScale: asi se frena y se para con el resto del juego
+        float step = dt * Time.timeScale;
+        if (!isCached && step > 0.0f)
         {
             switch (State)
             {
                 case Movement.Idle:
-                    UpdateIdle(dt);
+                    UpdateIdle(step);
                     break;
                 case Movement.Run:
-                    UpdateRun(dt);
+                    UpdateRun(step);
                     break;
                 case Movement.Jump:
                 case Movement.Fall:
-                    UpdateAirborne(dt);
+                    UpdateAirborne(step);
                     break;
                 case Movement.Swing:
-                    UpdateSwing(dt);
+                    UpdateSwing(step);
                     break;
             }
             ApplyWalls();
             transform.SetPos(position);
-            UpdateFacing(dt);
+            UpdateFacing(step);
             UpdateWeb();
         }
     }

@@ -11,6 +11,10 @@ public class GameManager : MonoBehaviour
     public Grabbable spiderman;
     public float warningTime = 10.0f;
 
+    [Header("Final de partida")]
+    [Min(0.0f)] public float freezeDelay = 0.5f;
+    [Min(0.01f)] public float slowdownDuration = 1.5f;
+
     [Header("Interfaz (Canvas de la escena)")]
     public TMP_Text timerText;
     public GameObject resultPanel;
@@ -26,9 +30,12 @@ public class GameManager : MonoBehaviour
     public float RemainingTime { get; private set; }
 
     private Color timerNormalColor = Color.white;
+    private float timeSinceEnd = 0.0f;   // en tiempo real, no le afecta timeScale
 
     void Start()
     {
+        Time.timeScale = 1.0f;
+
         if (spiderman == null) spiderman = FindAnyObjectByType<Grabbable>();
         if (spiderman != null)
         {
@@ -50,11 +57,16 @@ public class GameManager : MonoBehaviour
     void OnDestroy()
     {
         if (spiderman != null) spiderman.Grabbed -= OnSpidermanGrabbed;
+        Time.timeScale = 1.0f;
     }
 
     void Update()
     {
-        if (CurrentResult != Result.Playing) return;
+        if (CurrentResult != Result.Playing)
+        {
+            SlowDownToStop();
+            return;
+        }
 
         // Por si el evento se ha disparado antes de que nos suscribieramos
         if (spiderman != null && spiderman.IsHeld)
@@ -74,9 +86,23 @@ public class GameManager : MonoBehaviour
         if (CurrentResult == Result.Playing) EndGame(Result.Win);
     }
 
+    // Al acabar, el juego sigue un momento a velocidad normal y despues frena
+    // poco a poco hasta pararse (camara lenta). Se usa el tiempo real porque
+    // con Time.deltaTime la propia frenada se iria parando y no llegaria a 0.
+    void SlowDownToStop()
+    {
+        if (Time.timeScale <= 0.0f) return;
+
+        timeSinceEnd += Time.unscaledDeltaTime;
+        float t = MyMath.Clamp01((timeSinceEnd - freezeDelay) / slowdownDuration);
+        float smooth = t * t * (3.0f - 2.0f * t);   // smoothstep: frena suave al principio y al final
+        Time.timeScale = 1.0f - smooth;
+    }
+
     void EndGame(Result result)
     {
         CurrentResult = result;
+        timeSinceEnd = 0.0f;
 
         bool won = result == Result.Win;
         if (resultText != null)
@@ -87,17 +113,13 @@ public class GameManager : MonoBehaviour
         if (resultPanel != null) resultPanel.SetActive(true);
     }
 
-    // Se asigna al OnClick del boton de reintentar. Recarga la escena actual.
-    // En el editor se carga por ruta para que funcione aunque la escena no este en Build Settings.
+    // Se asigna al OnClick del boton de reintentar. Recarga la escena actual
+    // (tiene que estar en la lista de escenas de Build Profiles).
+    // timeScale no se reinicia al cambiar de escena, asi que lo devolvemos a 1.
     public void Retry()
     {
-        Scene scene = SceneManager.GetActiveScene();
-#if UNITY_EDITOR
-        UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
-            scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-#else
-        SceneManager.LoadScene(scene.buildIndex);
-#endif
+        Time.timeScale = 1.0f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     void UpdateTimerText()
