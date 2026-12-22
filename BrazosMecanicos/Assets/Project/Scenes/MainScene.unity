@@ -1900,13 +1900,73 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 583fd326a8c6c534b80150bab778dc48, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1001079190}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 583fd326a8c6c534b80150bab778dc48, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1001079189}
   m_SourcePrefab: {fileID: 100100000, guid: 583fd326a8c6c534b80150bab778dc48, type: 3}
 --- !u!4 &1001079187 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 583fd326a8c6c534b80150bab778dc48, type: 3}
   m_PrefabInstance: {fileID: 1001079186}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1001079188 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 583fd326a8c6c534b80150bab778dc48, type: 3}
+  m_PrefabInstance: {fileID: 1001079186}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1001079189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001079188}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f7c76d90f279d347850540e1ddc01e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DocOckController
+  walkSpeed: 1.5
+  runSpeed: 3.5
+  acceleration: 6
+  turnSpeedDegrees: 150
+  cameraTransform: {fileID: 1245659435}
+  hoverHeight: 0.3
+  stepBobHeight: 0.05
+  heightSmoothingRate: 5
+  stepTriggerDistance: 0.55
+  stepHeight: 0.35
+  minStepDuration: 0.22
+  maxStepDuration: 0.45
+  secondLegStartProgress: 0.5
+  footSideOffset: 0
+  footBackOffset: 0
+--- !u!114 &1001079190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001079188}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5814c4d324f034a4ab19b21de63ae5ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DocOckModelSetup
+  grabArmRoots: []
+  legArmRoots: []
+  minBonesPerArm: 20
+  controlSegments: 6
+  chestBone: {fileID: 1892100942}
+  flipForward: 0
+  holdPointInBody: {x: 0, y: 1.7, z: 1.3}
+  target: {fileID: 0}
+  firstGrabArmAimOffset: {x: 0, y: 0.25, z: 0}
+  secondGrabArmAimOffset: {x: 0, y: -0.35, z: 0}
 --- !u!1 &1050493198
 GameObject:
   m_ObjectHideFlags: 0
@@ -3027,6 +3087,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b6a4dd167679b2840a55bd809f9b41b0, type: 3}
+--- !u!4 &1892100942 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6006964953683843975, guid: b6a4dd167679b2840a55bd809f9b41b0, type: 3}
+  m_PrefabInstance: {fileID: 1892100941}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1971703629
 GameObject:
   m_ObjectHideFlags: 0
