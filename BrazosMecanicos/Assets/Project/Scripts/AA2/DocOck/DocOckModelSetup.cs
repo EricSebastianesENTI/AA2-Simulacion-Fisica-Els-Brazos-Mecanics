@@ -186,14 +186,4 @@ public class DocOckModelSetup : MonoBehaviour
         }
         return arm;
     }
-
-    // Esfera magenta: donde lleva al Home Aranya. Linea azul: hacia donde mira el cuerpo.
-    void OnDrawGizmos()
-    {
-        if (BodyFrame == null) return;
-        Gizmos.color = Color.magenta;
-        Gizmos.DrawWireSphere(BodyFrame.TransformPoint(holdPointInBody), 0.2f);
-        Gizmos.color = Color.blue;
-        Gizmos.DrawLine(BodyFrame.position + Vector3.up, BodyFrame.position + Vector3.up + BodyFrame.forward);
-    }
 }
