@@ -55,6 +55,7 @@ public class SpidermanMovement : MonoBehaviour
     private float ropeTarget;
     private LineRenderer web;
 
+    private bool isCached = false;
     void Start()
     {
         if (floorTransform != null)
@@ -93,26 +94,29 @@ public class SpidermanMovement : MonoBehaviour
     }
     void Update()
     {
-        switch (State)
+        if (!isCached)
         {
-            case Movement.Idle:
-                UpdateIdle(dt);
-                break;
-            case Movement.Run:
-                UpdateRun(dt);
-                break;
-            case Movement.Jump:
-            case Movement.Fall:
-                UpdateAirborne(dt);
-                break;
-            case Movement.Swing:
-                UpdateSwing(dt);
-                break;
+            switch (State)
+            {
+                case Movement.Idle:
+                    UpdateIdle(dt);
+                    break;
+                case Movement.Run:
+                    UpdateRun(dt);
+                    break;
+                case Movement.Jump:
+                case Movement.Fall:
+                    UpdateAirborne(dt);
+                    break;
+                case Movement.Swing:
+                    UpdateSwing(dt);
+                    break;
+            }
+            ApplyWalls();
+            transform.SetPos(position);
+            UpdateFacing(dt);
+            UpdateWeb();
         }
-        ApplyWalls();
-        transform.SetPos(position);
-        UpdateFacing(dt);
-        UpdateWeb();
     }
 
     void EnterIdle()
@@ -373,5 +377,11 @@ public class SpidermanMovement : MonoBehaviour
         if (!isSwinging) return;
         web.SetPosition(0, webStartPos.position);
         web.SetPosition(1, anchor.ToUnity());
+    }
+
+    public void Cached()
+    {
+        isCached = true;
+        EnterIdle();
     }
 }
