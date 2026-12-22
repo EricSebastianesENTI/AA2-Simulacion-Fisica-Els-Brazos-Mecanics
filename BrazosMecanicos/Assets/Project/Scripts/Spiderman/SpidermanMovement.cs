@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+Ôªøusing System.Collections.Generic;
 using UnityEngine;
 public class SpidermanMovement : MonoBehaviour
 {
@@ -21,9 +21,9 @@ public class SpidermanMovement : MonoBehaviour
     public float weightRun = 1.0f;
     public float weightJump = 1.0f;
     public float weightSwing = 1.0f;
-    public float airWebPerSecond = 0.4f;    // probabilidad de volver a lanzar telaraÒa en el aire
+    public float airWebPerSecond = 0.4f;    // probabilidad de volver a lanzar telara√±a en el aire
 
-    public float runSpeed = 6.0f;
+    public float runSpeed = 10.0f;
     private float runAccel = 18.0f;
     private float maxRunTime = 4.0f;
 
@@ -54,6 +54,8 @@ public class SpidermanMovement : MonoBehaviour
     private float ropeLength;
     private float ropeTarget;
     private LineRenderer web;
+
+    private Grabbable grabbable;
 
     private bool isCached = false;
     void Start()
@@ -91,30 +93,39 @@ public class SpidermanMovement : MonoBehaviour
 
         CreateWeb();
         EnterIdle();
+
+        grabbable = GetComponent<Grabbable>();
+        if (grabbable != null)
+        {
+            grabbable.Grabbed += OnGrabbed;
+            grabbable.Released += Freed;
+        }
     }
     void Update()
     {
-        if (!isCached)
+        // Paso escalado por timeScale: asi se frena y se para con el resto del juego
+        float step = dt * Time.timeScale;
+        if (!isCached && step > 0.0f)
         {
             switch (State)
             {
                 case Movement.Idle:
-                    UpdateIdle(dt);
+                    UpdateIdle(step);
                     break;
                 case Movement.Run:
-                    UpdateRun(dt);
+                    UpdateRun(step);
                     break;
                 case Movement.Jump:
                 case Movement.Fall:
-                    UpdateAirborne(dt);
+                    UpdateAirborne(step);
                     break;
                 case Movement.Swing:
-                    UpdateSwing(dt);
+                    UpdateSwing(step);
                     break;
             }
             ApplyWalls();
             transform.SetPos(position);
-            UpdateFacing(dt);
+            UpdateFacing(step);
             UpdateWeb();
         }
     }
@@ -303,7 +314,7 @@ public class SpidermanMovement : MonoBehaviour
         }
         return highestSurfaceY;
     }
-    // Miramos si choca con alguna plataforma lateral y si la parte superior de la plataforma est· por encima de los pies
+    // Miramos si choca con alguna plataforma lateral y si la parte superior de la plataforma est√° por encima de los pies
     int BlockingBox(MyVector3 feetPosition)
     {
         for (int i = 0; i < boxes.Count; i++)
@@ -340,7 +351,7 @@ public class SpidermanMovement : MonoBehaviour
         point.z = MyMath.Clamp(point.z, center.z - roomHalfSizeZ + margin, center.z + roomHalfSizeZ - margin);
         return point;
     }
-    // Update de la rotaciÛn del personaje para que mire hacia la direcciÛn de movimiento 
+    // Update de la rotaci√≥n del personaje para que mire hacia la direcci√≥n de movimiento 
     void UpdateFacing(float dt)
     {
         MyVector3 horizontalVelocity = new MyVector3(velocity.x, 0.0f, velocity.z);
@@ -383,5 +394,19 @@ public class SpidermanMovement : MonoBehaviour
     {
         isCached = true;
         EnterIdle();
+        web.enabled = false;
+    }
+
+    void OnGrabbed(TentacleArm arm)
+    {
+        Cached();
+    }
+
+    public void Freed()
+    {
+        isCached = false;
+        position = transform.Pos();
+        velocity = MyVector3.Zero;
+        State = Movement.Fall;
     }
 }
