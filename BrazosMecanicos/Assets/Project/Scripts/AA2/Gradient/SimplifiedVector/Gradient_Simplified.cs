@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class Gradient_simplificado : MonoBehaviour
+public class Gradient_Simplified : MonoBehaviour
 {
     public Transform Joint0;
     public Transform Joint1;

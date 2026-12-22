@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class CCD_Restricciones : MonoBehaviour
+public class CCD_Constraints : MonoBehaviour
 {
     public Transform Joint0;
     public Transform Joint1;

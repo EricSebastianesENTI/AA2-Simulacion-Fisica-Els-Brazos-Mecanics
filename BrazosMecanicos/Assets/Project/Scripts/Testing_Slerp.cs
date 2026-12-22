@@ -3,7 +3,7 @@ using UnityEngine;
 public class Testing_Slerp : MonoBehaviour
 {
 
-    public Transform objetoA;
+    public Transform objectA;
 
     private float time = 0.0f;
     public float dt = 0.02f;
@@ -19,7 +19,7 @@ public class Testing_Slerp : MonoBehaviour
     void Start()
     {
         initialQuaternion = MyQuaternion.IdentityQuaternion();
-        initialPosition = objetoA.Pos();
+        initialPosition = objectA.Pos();
     }
 
     // Update is called once per frame
@@ -31,7 +31,7 @@ public class Testing_Slerp : MonoBehaviour
             MyQuaternion currentQuaternion = Interpolation.SLERP(initialQuaternion, angleRotation, RotationAxis, time);
             MyVector3 pA = Rotation3D.QuaternionRot(initialPosition, currentQuaternion);
 
-            objetoA.SetPos(pA);
+            objectA.SetPos(pA);
 
             time = MyMath.Min(time + dt, 1.0f);
 
@@ -39,7 +39,7 @@ public class Testing_Slerp : MonoBehaviour
         }
         
         /* MyVector3 pA = Rotation3D.QuaternionRot(initialPosition, finalQuaternion);
-        objetoA.SetPos(pA);
+        objectA.SetPos(pA);
         */
     }
 
